@@ -31,14 +31,14 @@ export function displayName(f: ProfileFacts, { m }: Pick<I18n, 'm'>): string {
 
 /**
  * "Creator of Linux" → "creator of Linux" for use mid-sentence, but only when
- * the tagline starts with a translated word: "PyTorch co-creator" or
- * "Redux, React core" keep their product names as written.
+ * the tagline starts with a translated word: a first word that also appears
+ * in the English tagline is a product name ("Redux, …", "Linux और …").
  */
 function lowerFirst(text: string, f: ProfileFacts, { locale }: Pick<I18n, 'locale'>): string {
   const english = findGalleryProfile(f.login)?.tagline ?? f.knownFor ?? '';
-  const firstWord = (s: string) => s.split(/[\s,]/)[0];
-  const word = firstWord(text);
-  if (word === firstWord(english)) return text;
+  const word = text.split(/[\s,:]/)[0];
+  // A product name ("Linux और Git के निर्माता", "Redux, équipe React") stays as written
+  if (english.split(/[\s,]+/).includes(word)) return text;
   // Only a capitalized word: leave acronyms (AI, ML) and mixed case (iOS) alone
   if (word.length < 2 || word.slice(1) !== word.slice(1).toLocaleLowerCase(LOCALE_TAGS[locale])) {
     return text;
