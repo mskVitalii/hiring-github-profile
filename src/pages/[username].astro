@@ -18,6 +18,11 @@ let initialResult: ScanResult | null = null;
 if (!isValidUsername) {
   Astro.response.status = 404;
 } else if (isGalleryLogin(rawUsername)) {
+  // One URL per person: /Torvalds → /torvalds (canonical casing from gallery.ts)
+  const canonicalLogin = findGalleryProfile(rawUsername)!.login;
+  if (canonicalLogin !== rawUsername) {
+    return Astro.redirect(`/${canonicalLogin}${Astro.url.search}`, 301);
+  }
   // Curated profile: render the finished scan, cached on the CDN
   try {
     initialResult = await getProfileScan(rawUsername);
@@ -45,6 +50,9 @@ if (!isValidUsername) {
 
     if (response.ok) {
       user = (await response.json()) as GitHubUser;
+      if (user.login !== rawUsername) {
+        return Astro.redirect(`/${user.login}${Astro.url.search}`, 301);
+      }
       // Only metadata comes from the server here; an hour is plenty
       Astro.response.headers.set(
         'Cache-Control',
@@ -91,9 +99,25 @@ const profileData = user
       },
     }
   : undefined;
+
+const breadcrumbs = user
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'GitHub Skills Scanner', item: Astro.site?.toString() },
+        { '@type': 'ListItem', position: 2, name: displayName },
+      ],
+    }
+  : undefined;
 ---
 
-<Layout title={title} description={description} structuredData={profileData}>
+<Layout
+  title={title}
+  description={description}
+  structuredData={[profileData, breadcrumbs].filter((d): d is NonNullable<typeof d> => Boolean(d))}
+  ogProfile={user ? { username: user.login } : undefined}
+>
   <script is:inline>
     const bodyElement = document.querySelector('body');
     window.__BASE_URL__ = bodyElement?.getAttribute('data-base-url') || '/';

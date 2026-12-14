@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+# JSON and auth endpoints: nothing to index, and each hit runs a function
+Disallow: /api/
 
 Sitemap: https://hiring-github-profile.vercel.app/sitemap-index.xml

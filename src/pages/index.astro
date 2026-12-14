@@ -1,11 +1,25 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import App from '../components/App';
+import { GALLERY } from '../lib/gallery';
 
 export const prerender = true;
+
+// The gallery as an ItemList: tells crawlers what the linked profile pages are
+const galleryList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Tech stacks of famous developers',
+  itemListElement: GALLERY.flatMap((group) => group.profiles).map((profile, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name: profile.name,
+    url: new URL(`/${profile.login}`, Astro.site).toString(),
+  })),
+};
 ---
 
-<Layout>
+<Layout structuredData={galleryList}>
   <script is:inline>
     const bodyElement = document.querySelector('body');
     window.__BASE_URL__ = bodyElement?.getAttribute('data-base-url') || '/';

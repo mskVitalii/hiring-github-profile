@@ -18,8 +18,11 @@ export default function UserCard({
       <img
         src={user.avatar_url}
         alt={`${user.login}'s avatar`}
+        width={64}
+        height={64}
+        // Above the fold on profile pages: load it first, reserve its space
+        fetchPriority='high'
         className='w-16 h-16 rounded-full border-2 border-gh-border'
-        loading='lazy'
       />
       <div className='flex-1 min-w-0'>
         <h1 className='text-lg font-semibold leading-tight'>

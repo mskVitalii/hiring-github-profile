@@ -4,12 +4,15 @@ import '../styles/global.css';
 interface Props {
   title?: string;
   description?: string;
-  /** Extra JSON-LD for the page (e.g. a ProfilePage) */
-  structuredData?: object;
+  /** Extra JSON-LD for the page (e.g. a ProfilePage); an array adds several */
+  structuredData?: object | object[];
+  /** Open Graph: a profile page describes a person */
+  ogProfile?: { username: string };
 }
 
 const {
   structuredData,
+  ogProfile,
   title = 'Hiring GitHub Profile — Developer Skills Scanner',
   description = 'Scan any GitHub profile to extract developer skills and technologies. Perfect for HR and recruiters.',
 } = Astro.props;
@@ -62,7 +65,8 @@ const jsonLd = {
     <meta name="keywords" content="github, developer skills, hiring, recruiter, HR, tech stack, portfolio, resume" />
 
     <!-- Open Graph -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogProfile ? 'profile' : 'website'} />
+    {ogProfile && <meta property="profile:username" content={ogProfile.username} />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
@@ -80,6 +84,8 @@ const jsonLd = {
     <meta name="twitter:image" content={ogImage} />
 
     <link rel="canonical" href={canonicalURL} />
+    <!-- Avatars: gallery cards and the profile card -->
+    <link rel="preconnect" href="https://avatars.githubusercontent.com" crossorigin />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <link rel="icon" type="image/png" sizes="192x192" href={`${base}favicon-192.png`} />
     <link rel="icon" type="image/png" sizes="512x512" href={`${base}favicon-512.png`} />
@@ -95,9 +101,9 @@ const jsonLd = {
 
     <!-- Structured Data -->
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-    {structuredData && (
-      <script type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />
-    )}
+    {[structuredData ?? []].flat().map((data) => (
+      <script type="application/ld+json" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+    ))}
 
     <!-- Google Analytics -->
     {import.meta.env.PUBLIC_GA_ID && (
