@@ -86,7 +86,7 @@ describe('generateMarkdown', () => {
   it('can group projects under skills and drop sections', () => {
     const md = generateMarkdown(
       scan(),
-      { ...DEFAULT_SETTINGS, groupBy: 'skill', title: '', showFooter: false, showBadges: false },
+      { ...DEFAULT_SETTINGS, groupBy: 'skill', title: '', showFooter: false, showBadges: false, showCard: false },
       EMPTY_SELECTION,
     );
     expect(md.startsWith('## 🧠 Languages')).toBe(true);
@@ -99,5 +99,17 @@ describe('generateMarkdown', () => {
     expect(md).not.toContain('style=for-the-badge'); // nothing has 2+ repos
     const md1 = generateMarkdown(scan(), { ...DEFAULT_SETTINGS, badgeStyle: 'for-the-badge' });
     expect(md1).toContain('style=for-the-badge');
+  });
+
+  it('embeds the stack card under the title, linking back to the profile', () => {
+    const md = generateMarkdown(scan());
+    const card =
+      '[![Tech stack](https://hiring-github-profile.vercel.app/card/me.svg)](https://hiring-github-profile.vercel.app/me)';
+    expect(md.split('\n').slice(0, 3)).toEqual(['# Tech Stack', '', card]);
+
+    const hidden = generateMarkdown(scan(), DEFAULT_SETTINGS, { ...EMPTY_SELECTION, hiddenSkills: ['React', 'Go'] });
+    expect(hidden).toContain('/card/me.svg?hide=React%2CGo)');
+
+    expect(generateMarkdown(scan(), { ...DEFAULT_SETTINGS, showCard: false })).not.toContain('/card/');
   });
 });

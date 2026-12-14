@@ -12,3 +12,6 @@ export function parseUsername(input: string): string {
   }
   return raw.replace(/^@/, '').split('/')[0] ?? '';
 }
+
+/** A syntactically valid GitHub login (1–39 chars, single inner hyphens) */
+export const VALID_LOGIN = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;

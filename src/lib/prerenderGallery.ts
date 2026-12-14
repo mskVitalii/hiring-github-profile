@@ -95,12 +95,29 @@ async function sweepGallery(): Promise<ScanResult[]> {
 export async function galleryProfilePaths(locale: Locale) {
   if (!prerendersProfiles(locale)) return [];
   const scans = await scanGalleryForPrerender();
-  return scans.map((result) => ({
-    params: {
+  // Lazy: these import the scan-derived indexes, which import this module
+  const [{ loadLanguagePages }, { languagePageSlugs }, { ogImagePath }, { galleryOgImage }] = await Promise.all([
+    import('./developerIndex'),
+    import('./languageIndex'),
+    import('./ogCard'),
+    import('./ogImage'),
+  ]);
+  const languagePages = languagePageSlugs(await loadLanguagePages(locale));
+  return Promise.all(
+    scans.map(async (result) => {
       // The gallery's casing is the canonical URL
-      login: findGalleryProfile(result.user.login)?.login ?? result.user.login,
-      ...(locale === DEFAULT_LOCALE ? {} : { locale: localeSegment(locale) }),
-    },
-    props: { result, locale },
-  }));
+      const login = findGalleryProfile(result.user.login)?.login ?? result.user.login;
+      // Generated preview image (rendered once per build), only if it rendered
+      const image = await galleryOgImage(login);
+      return {
+        params: { login, ...(locale === DEFAULT_LOCALE ? {} : { locale: localeSegment(locale) }) },
+        props: {
+          result,
+          locale,
+          languagePages,
+          ogImage: image ? { path: ogImagePath(login), alt: image.alt } : undefined,
+        },
+      };
+    }),
+  );
 }

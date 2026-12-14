@@ -31,6 +31,8 @@ export interface AppMessages {
     privacy: string;
     cookies: string;
     developers: string;
+    /** Footer link to /languages */
+    languages: string;
     /** Label of the language switcher */
     language: string;
     consent: string;
@@ -121,6 +123,7 @@ export interface AppMessages {
     title: string;
     noTitle: string;
     showIntro: string;
+    showCard: string;
     showFooter: string;
     badges: string;
     show: string;
@@ -198,6 +201,19 @@ export interface AppMessages {
     sourceDate: string;
     /** {n} */
     stars: Plural;
+    /** Followed by links to the language pages: "Famous programmers who write C, Rust" */
+    languagePages: string;
+  };
+  stackCard: {
+    heading: string;
+    intro: string;
+    theme: string;
+    themes: { dark: string; light: string; auto: string };
+    htmlHint: string;
+    copy: string;
+    copied: string;
+    /** {login} */
+    previewAlt: string;
   };
   gallery: {
     heading: string;
@@ -287,6 +303,8 @@ export interface SiteMessages {
     byLanguage: string;
     /** {language} */
     langLead: string;
+    /** Link to a language page: "Famous {language} programmers" */
+    langHeading: string;
     developer: string;
     knownFor: string;
     langs: string;
@@ -294,6 +312,48 @@ export interface SiteMessages {
     /** {date} */
     updated: string;
     method: string;
+  };
+  /**
+   * /languages and /languages/<slug>: famous programmers per programming
+   * language. {language} is inserted undeclined (like {name}).
+   */
+  languages: {
+    /** <title>: {language} */
+    pageTitle: string;
+    /** H1: "Famous {language} programmers" */
+    heading: string;
+    /** Meta description: {n} developers, {language}, {names} (first three) */
+    description: Plural;
+    /** Quotable summary: {language}, {names} ("A (creator of X), B (…) and C") */
+    summary: string;
+    /** {n} developers, {language} */
+    intro: Plural;
+    /** {share} (number), {language} */
+    share: string;
+    /** No share data: {n} repositories, {language} */
+    shareRepos: Plural;
+    /** {language} */
+    reposIn: string;
+    knownFor: string;
+    related: string;
+    /** {language} */
+    relatedLead: string;
+    /** {date} */
+    asOf: string;
+    method: string;
+    profileLink: string;
+    allLanguages: string;
+    indexTitle: string;
+    indexHeading: string;
+    /** {n} languages */
+    indexDescription: Plural;
+    indexIntro: string;
+    /** {n} developers */
+    developerCount: Plural;
+    indexEmpty: string;
+    /** Breadcrumb / navigation */
+    developers: string;
+    languages: string;
   };
   markdown: {
     links: string;

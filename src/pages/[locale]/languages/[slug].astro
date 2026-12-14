@@ -1,0 +1,28 @@
+---
+// Only with build-time scans (production): without them no language pages exist.
+// Small pages (no island), so every locale is prerendered.
+import type { GetStaticPaths } from 'astro';
+import LanguageView from '../../../components/LanguageView.astro';
+import { localeStaticPaths, type Locale } from '../../../i18n';
+import { loadLanguagePages } from '../../../lib/developerIndex';
+import type { LanguagePage } from '../../../lib/languageIndex';
+
+export const prerender = true;
+
+export const getStaticPaths = (async () =>
+  (
+    await Promise.all(
+      localeStaticPaths().map(async ({ params, props: { locale } }) => {
+        const pages = await loadLanguagePages(locale);
+        return pages.map((page) => ({
+          params: { ...params, slug: page.slug },
+          props: { locale, page, all: pages },
+        }));
+      }),
+    )
+  ).flat()) satisfies GetStaticPaths;
+
+const { locale, page, all } = Astro.props as { locale: Locale; page: LanguagePage; all: LanguagePage[] };
+---
+
+<LanguageView locale={locale} page={page} all={all} />

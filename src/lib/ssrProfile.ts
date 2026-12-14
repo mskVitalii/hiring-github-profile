@@ -1,6 +1,7 @@
 import { findGalleryProfile } from './gallery';
 import { getProfileScan, isGalleryLogin, profileCacheControl } from './profileCache';
 import type { GitHubUser, ScanResult } from './types';
+import { VALID_LOGIN } from './username';
 
 export type ProfileUser = Pick<GitHubUser, 'login' | 'name' | 'bio' | 'avatar_url' | 'html_url'>;
 
@@ -15,7 +16,6 @@ export type SsrProfile =
       cacheControl?: string;
     };
 
-const VALID_LOGIN = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
 
 /**
  * Data for the SSR profile route (any locale). Gallery profiles are normally

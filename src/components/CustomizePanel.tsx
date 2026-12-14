@@ -129,6 +129,7 @@ export default function CustomizePanel({
           />
         </label>
         {toggle('showIntro', s.showIntro)}
+        {toggle('showCard', s.showCard)}
         {toggle('showFooter', s.showFooter)}
       </Group>
 

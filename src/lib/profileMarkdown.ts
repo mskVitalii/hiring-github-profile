@@ -11,6 +11,8 @@ import {
 } from '../i18n';
 import { getMessages } from '../i18n/messages';
 import type { DeveloperGroup } from './developerIndex';
+import type { LanguagePage } from './languageIndex';
+import { languageLlmsLine, languageMarkdown } from './languageMarkdown';
 import { findGalleryProfile } from './gallery';
 import { prerendersProfiles } from './prerenderGallery';
 import type { ProfileFacts } from './profileFacts';
@@ -103,7 +105,7 @@ function developerLine(entry: DeveloperGroup['developers'][number], site: URL): 
 }
 
 /** /llms.txt — the site map for AI assistants (https://llmstxt.org) */
-export function llmsTxt(groups: DeveloperGroup[], site: URL): string {
+export function llmsTxt(groups: DeveloperGroup[], site: URL, languages: LanguagePage[] = []): string {
   const abs = (path: string) => new URL(path, site).toString();
   const count = groups.reduce((n, g) => n + g.developers.length, 0);
   return [
@@ -116,10 +118,16 @@ export function llmsTxt(groups: DeveloperGroup[], site: URL): string {
     '## Overview',
     '',
     `- [Famous programmers and their tech stacks](${abs('/developers')}): table of all profiles with what each is known for, main languages and popular projects, plus an index by programming language`,
+    ...(languages.length
+      ? [`- [Famous programmers by programming language](${abs('/languages')}): which famous developers write each language (${languages.slice(0, 5).map((l) => l.name).join(', ')}…), ranked by its share of their code`]
+      : []),
     `- [Full text of all profiles](${abs('/llms-full.txt')}): every profile below in one Markdown file`,
     `- [Scanner](${abs('/')}): scan any GitHub user at ${abs('/')}<github-username> and generate a skills README`,
     '',
     ...groups.flatMap((g) => [`## ${g.title}`, '', ...g.developers.map((d) => developerLine(d, site)), '']),
+    ...(languages.length
+      ? ['## Famous programmers by language', '', ...languages.map((p) => languageLlmsLine(p, site)), '']
+      : []),
     '## Optional',
     '',
     ...LOCALES.filter((l) => l !== DEFAULT_LOCALE).map((l) => {
@@ -139,7 +147,7 @@ function languageName(locale: Locale): string {
 }
 
 /** /llms-full.txt — every prerendered profile in one document */
-export function llmsFullTxt(groups: DeveloperGroup[], site: URL): string {
+export function llmsFullTxt(groups: DeveloperGroup[], site: URL, languages: LanguagePage[] = []): string {
   const profiles = groups
     .flatMap((g) => g.developers)
     .filter((d) => d.facts)
@@ -150,5 +158,12 @@ export function llmsFullTxt(groups: DeveloperGroup[], site: URL): string {
     `> Tech-stack profiles of ${profiles.length} famous programmers, derived from their public GitHub repositories. Index: ${new URL('/llms.txt', site)}`,
     '',
     ...profiles,
+    ...(languages.length
+      ? [
+          '# Famous programmers by programming language',
+          '',
+          ...languages.map((p) => languageMarkdown(p, 'en', site).replace(/^#/gm, '##')),
+        ]
+      : []),
   ].join('\n');
 }

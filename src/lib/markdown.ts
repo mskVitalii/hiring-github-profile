@@ -14,6 +14,7 @@ import {
   type ProfileSelection,
   type ProjectSortMode,
 } from './settings';
+import { cardMarkdown } from './stackCard';
 import type { RepoInfo, ScanResult, Skill, SkillCategory } from './types';
 
 const CATALOG_INDEX = new Map(CATALOG.map((t, i) => [t.name, i]));
@@ -271,6 +272,12 @@ class ReadmeBuilder {
   }
 }
 
+/** Skills hidden in the editor stay hidden on the card too (?hide=) */
+export function cardQuery(selection: ProfileSelection): Record<string, string> | undefined {
+  const hide = selection.hiddenSkills.slice(0, 20).join(',');
+  return hide ? { hide } : undefined;
+}
+
 /** Generate GitHub-flavored markdown for a profile README */
 export function generateMarkdown(
   result: ScanResult,
@@ -289,6 +296,10 @@ export function generateMarkdown(
     const name = result.user.name?.trim() || result.user.login;
     const bio = result.user.bio?.trim();
     lines.push(`**${name}**${bio ? ` — ${bio}` : ''}`, '');
+  }
+
+  if (s.showCard) {
+    lines.push(cardMarkdown(result.user.login, cardQuery(selection)), '');
   }
 
   if (s.showBadges) {

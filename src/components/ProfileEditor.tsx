@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { generateMarkdown, visibleCategories } from '../lib/markdown';
+import { cardQuery, generateMarkdown, visibleCategories } from '../lib/markdown';
 import {
   DEFAULT_SETTINGS,
   EMPTY_SELECTION,
@@ -11,6 +11,7 @@ import CustomizePanel from './CustomizePanel';
 import MarkdownPreview from './MarkdownPreview';
 import ProjectPicker from './ProjectPicker';
 import SkillsList from './SkillsList';
+import StackCardPanel from './StackCardPanel';
 import { usePersistentState } from './usePersistentState';
 
 interface Props {
@@ -76,6 +77,7 @@ export default function ProfileEditor({ result }: Props) {
         excludedRepos={selection.excludedRepos}
         onChange={(excludedRepos) => updateSelection({ excludedRepos })}
       />
+      <StackCardPanel login={result.user.login} query={cardQuery(selection)} />
       <MarkdownPreview
         markdown={markdown}
         login={result.user.login}

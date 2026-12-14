@@ -23,7 +23,7 @@ import { preloadableLazy } from './preloadableLazy';
 // Split out of the landing page bundle, but rendered inline on the server
 const UserCard = preloadableLazy(() => import('./UserCard'));
 const ProfileEditor = preloadableLazy(() => import('./ProfileEditor'));
-const ProfileSummary = preloadableLazy<{ result: ScanResult }>(() =>
+const ProfileSummary = preloadableLazy<{ result: ScanResult; languagePages?: Record<string, string> }>(() =>
   import('./ProfileAbout').then((m) => ({ default: m.ProfileSummary })),
 );
 const ProfileDetails = preloadableLazy<{ result: ScanResult }>(() =>
@@ -206,6 +206,8 @@ interface AppProps {
   messages: AppMessages;
   /** This page's path without the locale prefix (/torvalds) */
   initialPath?: string;
+  /** Language name → slug of the /languages/<slug> pages in this build (prerendered pages only) */
+  languagePages?: Record<string, string>;
 }
 
 export default function App({ locale, messages, ...props }: AppProps) {
@@ -219,6 +221,7 @@ export default function App({ locale, messages, ...props }: AppProps) {
 function ScannerApp({
   initialResult = null,
   initialPath = '/',
+  languagePages,
   locale,
 }: Omit<AppProps, 'messages'>) {
   const s = useMessages('app');
@@ -559,7 +562,7 @@ function ScannerApp({
                 {warning}
               </div>
             ))}
-            <ProfileSummary result={result} />
+            <ProfileSummary result={result} languagePages={languagePages} />
             <ProfileEditor result={result} />
             <ProfileDetails result={result} />
           </Suspense>
@@ -609,6 +612,9 @@ function ScannerApp({
         <p className='flex flex-wrap items-center justify-center gap-3'>
           <a href={localePath(locale, '/developers')} className='text-gh-accent underline underline-offset-2 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70 rounded-sm'>
             {s.developers}
+          </a>
+          <a href={localePath(locale, '/languages')} className='text-gh-accent underline underline-offset-2 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70 rounded-sm'>
+            {s.languages}
           </a>
           <a
             href='/privacy'

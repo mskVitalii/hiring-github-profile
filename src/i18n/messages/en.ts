@@ -26,6 +26,7 @@ export default {
       privacy: 'Privacy Policy',
       cookies: 'Manage Cookies',
       developers: 'Famous developers',
+      languages: 'Programming languages',
       language: 'Language',
       consent:
         'I use Google Analytics to understand product usage and improve the scanner. Read the',
@@ -110,6 +111,7 @@ export default {
       title: 'Title',
       noTitle: 'No title',
       showIntro: 'Name & bio',
+      showCard: 'Stack card image',
       showFooter: 'Footer credit',
       badges: 'Skill badges',
       show: 'Show',
@@ -199,6 +201,18 @@ export default {
       source: 'Source: public GitHub repositories.',
       sourceDate: 'Source: public GitHub repositories, scanned on {date}.',
       stars: { one: '{n} star', other: '{n} stars' },
+      languagePages: 'Famous programmers who write',
+    },
+    stackCard: {
+      heading: 'Stack card for any README',
+      intro:
+        'A live image of your stack that links back to your profile here. It refreshes daily from public GitHub data.',
+      theme: 'Theme',
+      themes: { dark: 'Dark', light: 'Light', auto: 'Follow system' },
+      htmlHint: 'HTML switches between the light and dark card with the viewer’s GitHub theme.',
+      copy: 'Copy',
+      copied: '✓ Copied!',
+      previewAlt: 'Tech stack card of {login}',
     },
     gallery: {
       heading: 'Explore famous developers',
@@ -271,6 +285,7 @@ export default {
       },
       byLanguage: 'Famous developers by programming language',
       langLead: 'Write {language}:',
+      langHeading: 'Famous {language} programmers',
       developer: 'Developer',
       knownFor: 'Known for',
       langs: 'Main languages',
@@ -278,6 +293,47 @@ export default {
       updated: 'GitHub data as of {date}.',
       method:
         'How it works: languages come from GitHub’s language statistics (share of code), technologies from dependency manifests and repository files, projects are ranked by stars.',
+    },
+    languages: {
+      pageTitle: 'Famous {language} programmers and their projects, from GitHub',
+      heading: 'Famous {language} programmers',
+      description: {
+        one: '{n} well-known programmer who writes {language}, {names}: what they are known for, how much of their code is {language} and their most popular {language} projects, based on public GitHub data.',
+        other:
+          '{n} well-known programmers who write {language}, including {names}: what each is known for, how much of their code is {language} and their most popular {language} projects, based on public GitHub data.',
+      },
+      summary:
+        'According to public GitHub data, the best-known programmers who write {language} include {names}.',
+      intro: {
+        one: '{n} famous developer has {language} among their three main programming languages on GitHub. Developers are ranked by {language}’s share of the code in their public repositories.',
+        other:
+          '{n} famous developers have {language} among their three main programming languages on GitHub. They are ranked by {language}’s share of the code in their public repositories.',
+      },
+      share: '{share}% of code in {language}',
+      shareRepos: { one: '{language} in {n} repository', other: '{language} in {n} repositories' },
+      reposIn: 'Popular {language} projects',
+      knownFor: 'Known for',
+      related: 'Related languages',
+      relatedLead: 'Famous programmers who write {language} also write:',
+      asOf: 'GitHub data as of {date}.',
+      method:
+        'How it works: languages and their share of code come from GitHub’s language statistics of each developer’s public repositories; projects are ranked by stars.',
+      profileLink: 'Full profile',
+      allLanguages: 'All programming languages',
+      indexTitle: 'Famous programmers by programming language, from GitHub',
+      indexHeading: 'Famous programmers by programming language',
+      indexDescription: {
+        one: 'Which famous programmers write Rust, Go, C, Python or TypeScript? {n} programming language with the well-known developers who use it, based on public GitHub data.',
+        other:
+          'Which famous programmers write Rust, Go, C, Python or TypeScript? {n} programming languages with the well-known developers who use them, based on public GitHub data.',
+      },
+      indexIntro:
+        'Each language lists the famous developers who have it among their three main languages on GitHub, ranked by its share of their code.',
+      developerCount: { one: '{n} developer', other: '{n} developers' },
+      indexEmpty:
+        'Language pages are generated from GitHub scans at build time and are not available in this build. See the list of famous developers instead.',
+      developers: 'Famous developers',
+      languages: 'Programming languages',
     },
     markdown: {
       links: 'Links',

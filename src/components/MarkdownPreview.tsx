@@ -341,6 +341,9 @@ function renderLists(html: string): string {
   return out.join('\n');
 }
 
+/** The stack card is a full-width image, not a badge */
+const STACK_CARD_SRC = /^https:\/\/[^/]+\/card\/[^/?]+\.svg(?:\?|$)/;
+
 function renderGfm(md: string): string {
   let html = escapeHtml(md);
 
@@ -378,7 +381,9 @@ function renderGfm(md: string): string {
   html = html.replace(
     /\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)/g,
     (_m, alt, src, href) =>
-      `<a href="${safeUrl(href)}" class="inline-block me-1 mb-1"><img src="${safeUrl(src)}" alt="${alt}" class="inline h-5" /></a>`,
+      STACK_CARD_SRC.test(src)
+        ? `<a href="${safeUrl(href)}" class="block my-2 max-w-[495px]"><img src="${safeUrl(src)}" alt="${alt}" width="495" class="block w-full h-auto" /></a>`
+        : `<a href="${safeUrl(href)}" class="inline-block me-1 mb-1"><img src="${safeUrl(src)}" alt="${alt}" class="inline h-5" /></a>`,
   );
   html = html.replace(
     /!\[([^\]]*)\]\(([^)]+)\)/g,

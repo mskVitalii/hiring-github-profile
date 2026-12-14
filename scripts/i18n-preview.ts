@@ -61,6 +61,23 @@ const lines = [
   ...[1, 4, 11].map((n) => fmt(app.skills.tooltip, { repos: plural(locale, n, app.skills.repos), via: app.skills.sources.manifest })),
   ...[1, 2, 5].map((n) => plural(locale, n, app.projects.stats, { stars: 42 })),
   fmt(site.profilePage.title, { name, skills: 'C, Rust, Shell' }),
+  '',
+  '— language pages —',
+  fmt(site.languages.pageTitle, { language: 'Rust' }),
+  fmt(site.languages.heading, { language: 'Rust' }),
+  ...[1, 2, 5, 12].map((n) => plural(locale, n, site.languages.description, { language: 'Rust', names: list(['David Tolnay', 'Andrew Gallant', 'Jon Gjengset']) })),
+  fmt(site.languages.summary, { language: 'C', names: list([`${name} (${tagline})`, 'Salvatore Sanfilippo (…)']) }),
+  ...[1, 3, 11].map((n) => plural(locale, n, site.languages.intro, { language: 'Go' })),
+  fmt(site.languages.share, { share: 78, language: 'Rust' }),
+  ...[1, 2, 5].map((n) => plural(locale, n, site.languages.shareRepos, { language: 'Rust' })),
+  fmt(site.languages.reposIn, { language: 'Python' }),
+  fmt(site.languages.relatedLead, { language: 'Python' }),
+  fmt(site.languages.asOf, { date: day }),
+  ...[1, 3, 24].map((n) => plural(locale, n, site.languages.indexDescription)),
+  ...[1, 2, 7].map((n) => plural(locale, n, site.languages.developerCount)),
+  fmt(site.developers.langHeading, { language: 'TypeScript' }),
+  `${app.about.languagePages} C, Rust`,
+  fmt(app.stackCard.previewAlt, { login: 'torvalds' }),
 ];
 console.log(lines.join('\n'));
 

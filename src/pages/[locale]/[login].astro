@@ -15,7 +15,12 @@ export const getStaticPaths = (async () =>
     )
   ).flat()) satisfies GetStaticPaths;
 
-const { result, locale } = Astro.props as { result: ScanResult; locale: Locale };
+const { result, locale, ogImage, languagePages } = Astro.props as {
+  result: ScanResult;
+  locale: Locale;
+  languagePages: Record<string, string>;
+  ogImage?: { path: string; alt: string };
+};
 ---
 
 <ProfileView
@@ -24,4 +29,6 @@ const { result, locale } = Astro.props as { result: ScanResult; locale: Locale }
   user={result.user}
   initialResult={result}
   markdown
+  ogImage={ogImage}
+  languagePages={languagePages}
 />

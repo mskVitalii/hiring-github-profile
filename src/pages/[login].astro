@@ -8,7 +8,11 @@ import type { ScanResult } from '../lib/types';
 export const prerender = true;
 export const getStaticPaths = (() => galleryProfilePaths('en')) satisfies GetStaticPaths;
 
-const { result } = Astro.props as { result: ScanResult };
+const { result, ogImage, languagePages } = Astro.props as {
+  result: ScanResult;
+  languagePages: Record<string, string>;
+  ogImage?: { path: string; alt: string };
+};
 ---
 
 <ProfileView
@@ -17,4 +21,6 @@ const { result } = Astro.props as { result: ScanResult };
   user={result.user}
   initialResult={result}
   markdown
+  ogImage={ogImage}
+  languagePages={languagePages}
 />

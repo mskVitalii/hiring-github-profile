@@ -2,6 +2,7 @@ import type { Locale } from '../i18n';
 import { getAppMessages } from '../i18n/messages';
 import { galleryAvatar, type GalleryProfile } from './gallery';
 import { localizedGallery } from './gallery.i18n';
+import { languagePages, type LanguagePage } from './languageIndex';
 import { profileFacts, type ProfileFacts } from './profileFacts';
 import { scanGalleryForPrerender } from './prerenderGallery';
 
@@ -35,20 +36,17 @@ export async function developerGroups(locale: Locale): Promise<DeveloperGroup[]>
  * "Which famous developers write Rust?": languages among each developer's top
  * three, with the developers sorted by that language's share of their code.
  */
-export function byLanguage(groups: DeveloperGroup[]): { language: string; developers: DeveloperEntry[] }[] {
-  const index = new Map<string, { entry: DeveloperEntry; rank: number }[]>();
-  for (const entry of groups.flatMap((g) => g.developers)) {
-    entry.facts?.languages.slice(0, 3).forEach((lang, rank) => {
-      const list = index.get(lang.name) ?? [];
-      list.push({ entry, rank: rank * 1000 - (lang.share ?? 0) });
-      index.set(lang.name, list);
-    });
-  }
-  return [...index.entries()]
-    .filter(([, list]) => list.length >= 2)
-    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
-    .map(([language, list]) => ({
-      language,
-      developers: list.sort((a, b) => a.rank - b.rank).map((x) => x.entry),
-    }));
+export function byLanguage(
+  groups: DeveloperGroup[],
+): { language: string; slug: string; developers: DeveloperEntry[] }[] {
+  return languagePages(groups).map((page) => ({
+    language: page.name,
+    slug: page.slug,
+    developers: page.developers.map((d) => d.entry),
+  }));
+}
+
+/** Language pages from the build-time sweep (empty without it: no pages are emitted) */
+export async function loadLanguagePages(locale: Locale): Promise<LanguagePage[]> {
+  return languagePages(await developerGroups(locale));
 }

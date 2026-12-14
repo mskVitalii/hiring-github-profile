@@ -17,9 +17,13 @@ interface Props {
   initialResult: ScanResult | null;
   /** A prerendered /<login>.md exists for this page */
   markdown?: boolean;
+  /** Generated preview image of this profile (prerendered gallery profiles only) */
+  ogImage?: { path: string; alt: string };
+  /** Language name → slug of the language pages in this build */
+  languagePages?: Record<string, string>;
 }
 
-const { locale, rawUsername, user, initialResult, markdown = false } = Astro.props;
+const { locale, rawUsername, user, initialResult, markdown = false, ogImage, languagePages } = Astro.props;
 const { app: messages, site: t } = getMessages(locale);
 const i18n = { locale, m: messages };
 const site = Astro.site!;
@@ -122,6 +126,7 @@ const breadcrumbs = user
   description={description}
   structuredData={[profileData, faqData, breadcrumbs].filter((d): d is NonNullable<typeof d> => Boolean(d))}
   ogProfile={user ? { username: user.login } : undefined}
+  ogImage={ogImage}
   markdownPath={markdown && gallery ? localePath(locale, `/${gallery.login}.md`) : undefined}
   noindex={Astro.response.status === 404}
 >
@@ -129,5 +134,5 @@ const breadcrumbs = user
     const bodyElement = document.querySelector('body');
     window.__BASE_URL__ = bodyElement?.getAttribute('data-base-url') || '/';
   </script>
-  <App client:idle initialResult={initialResult} locale={locale} messages={messages} initialPath={pagePath} />
+  <App client:idle initialResult={initialResult} locale={locale} messages={messages} initialPath={pagePath} languagePages={languagePages} />
 </Layout>

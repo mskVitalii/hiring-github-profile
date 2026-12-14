@@ -1,0 +1,92 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { fmt, formatDay, htmlLang, localePath, plural, type Locale } from '../i18n';
+import { loadLanguagePages } from '../lib/developerIndex';
+import { languagePath } from '../lib/languageMarkdown';
+import { developerLabel, languageStrings } from '../lib/languageText';
+
+/** /languages: every language page with its developer count */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = languageStrings(locale);
+const home = 'GitHub Skills Scanner';
+const site = Astro.site!;
+const abs = (path: string) => new URL(localePath(locale, path), site).toString();
+const pages = await loadLanguagePages(locale);
+const scannedAt = pages.map((p) => p.scannedAt).filter(Boolean).sort().at(-1);
+const description = plural(locale, pages.length, t.indexDescription);
+
+const structuredData = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: t.indexHeading,
+    description,
+    url: abs('/languages'),
+    inLanguage: htmlLang(locale),
+    ...(scannedAt ? { dateModified: scannedAt } : {}),
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: pages.length,
+      itemListElement: pages.map((p, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: fmt(t.heading, { language: p.name }),
+        url: abs(languagePath(p.slug)),
+      })),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: home, item: abs('/') },
+      { '@type': 'ListItem', position: 2, name: t.developers, item: abs('/developers') },
+      { '@type': 'ListItem', position: 3, name: t.languages },
+    ],
+  },
+];
+const link = 'text-gh-accent hover:underline';
+---
+
+<Layout locale={locale} path='/languages' title={t.indexTitle} description={description}
+  structuredData={pages.length ? structuredData : undefined} noindex={pages.length === 0}>
+  <main class='min-h-screen px-4 py-10'>
+    <article class='mx-auto max-w-4xl space-y-8'>
+      <header class='space-y-3'>
+        <nav aria-label='Breadcrumb' class='text-sm text-gh-text-secondary'>
+          <a href={localePath(locale, '/')} class={link}>{home}</a>
+          <span aria-hidden='true'> / </span>
+          <a href={localePath(locale, '/developers')} class={link}>{t.developers}</a>
+        </nav>
+        <h1 class='text-3xl font-bold text-gh-text'>{t.indexHeading}</h1>
+        {pages.length > 0
+          ? <p class='text-gh-text-secondary max-w-3xl'>{t.indexIntro}</p>
+          : <p class='text-gh-text-secondary max-w-3xl'>
+              {t.indexEmpty} <a href={localePath(locale, '/developers')} class={link}>{t.developers}</a>
+            </p>}
+        {scannedAt && <p class='text-xs text-gh-text-secondary'>{fmt(t.asOf, { date: formatDay(scannedAt, locale)! })}</p>}
+      </header>
+
+      {pages.length > 0 && (
+        <ul class='grid gap-3 sm:grid-cols-2'>
+          {pages.map((p) => (
+            <li class='rounded-lg border border-gh-border bg-gh-bg-secondary p-4'>
+              <h2 class='text-lg font-semibold'>
+                <a href={localePath(locale, languagePath(p.slug))} class={link}>{fmt(t.heading, { language: p.name })}</a>
+              </h2>
+              <p class='text-xs text-gh-text-secondary'>{plural(locale, p.developers.length, t.developerCount)}</p>
+              <p class='mt-1 text-sm text-gh-text-secondary'>
+                {p.developers.slice(0, 4).map((d) => developerLabel(d, locale).name).join(', ')}
+                {p.developers.length > 4 ? '…' : ''}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  </main>
+</Layout>

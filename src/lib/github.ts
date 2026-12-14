@@ -170,18 +170,21 @@ export function fetchUser(
   );
 }
 
-/** Non-fork repos (optionally without archived). Without a token: first 100. */
+/**
+ * Non-fork repos (optionally without archived). Without a token: first 100
+ * (most recently pushed); `maxPages` caps it with a token too.
+ */
 export async function fetchRepos(
   username: string,
   includeArchived = true,
   token?: string,
+  maxPages = token ? 20 : 1,
 ): Promise<GitHubRepo[]> {
   const all = await cached(
-    `repos_${username}_${token ? 'all' : 'first'}`,
+    `repos_${username}_${maxPages > 1 ? 'all' : 'first'}`,
     async () => {
       const repos: GitHubRepo[] = [];
       const perPage = 100;
-      const maxPages = token ? 20 : 1;
       for (let page = 1; page <= maxPages; page++) {
         const batch = await ghFetch<GitHubRepo[]>(
           `/users/${encodeURIComponent(username)}/repos?per_page=${perPage}&page=${page}&sort=pushed&type=owner`,
@@ -276,9 +279,19 @@ export async function scanUser(
     /** Deep mode: repos that get a language breakdown / a file tree */
     languageLimit?: number;
     treeLimit?: number;
+    /**
+     * Deep scan (default: whenever there is a token). `false` with a token
+     * runs the cheap basic scan on the token's quota (~2 API requests).
+     */
+    deep?: boolean;
+    /** Pages of 100 repos to list (default: 20 with a token, 1 without) */
+    repoPages?: number;
+    /** Basic mode: repos whose root manifest is probed via raw */
+    manifestLimit?: number;
   },
 ): Promise<ScanResult> {
   const includeArchived = options?.includeArchived ?? true;
+  const deep = Boolean(token) && options?.deep !== false;
   const warnings: string[] = [];
 
   onProgress?.({ phase: 'user' });
@@ -286,7 +299,7 @@ export async function scanUser(
   const owner = user.login;
 
   onProgress?.({ phase: 'repos' });
-  const allRepos = await fetchRepos(owner, includeArchived, token);
+  const allRepos = await fetchRepos(owner, includeArchived, token, options?.repoPages);
   const repos = rankRepos(allRepos).slice(0, options?.maxRepos ?? Infinity);
   const signals = new Map<string, RepoSignals>(
     repos.map((r) => [r.name, {}]),
@@ -311,7 +324,7 @@ export async function scanUser(
     }
   };
 
-  if (token) {
+  if (deep) {
     const langRepos = repos.slice(0, options?.languageLimit ?? DEEP_LANGUAGE_LIMIT);
     let done = 0;
     await mapLimit(langRepos, API_CONCURRENCY, async (repo) => {
@@ -359,7 +372,7 @@ export async function scanUser(
     // No tree without the API — probe the root manifest for the primary language
     const probeRepos = repos
       .filter((r) => !r.archived && r.language && ROOT_MANIFESTS_BY_LANGUAGE[r.language])
-      .slice(0, BASIC_MANIFEST_LIMIT);
+      .slice(0, options?.manifestLimit ?? BASIC_MANIFEST_LIMIT);
     let done = 0;
     await mapLimit(probeRepos, RAW_CONCURRENCY, async (repo) => {
       const candidates = ROOT_MANIFESTS_BY_LANGUAGE[repo.language!];
@@ -384,7 +397,7 @@ export async function scanUser(
     categories: aggregateSkills(repoInfos),
     totalRepos: allRepos.length,
     deepScannedRepos: deepRepos.size,
-    mode: token ? 'deep' : 'basic',
+    mode: deep ? 'deep' : 'basic',
     warnings,
     scannedAt: new Date().toISOString(),
   };

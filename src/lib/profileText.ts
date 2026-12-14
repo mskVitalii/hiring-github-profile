@@ -36,6 +36,7 @@ export function displayName(f: ProfileFacts, { m }: Pick<I18n, 'm'>): string {
  */
 function lowerFirst(text: string, f: ProfileFacts, { locale }: Pick<I18n, 'locale'>): string {
   const english = findGalleryProfile(f.login)?.tagline ?? f.knownFor ?? '';
+  if (locale === 'en') return text.replace(/^(Creator|Co-founder|Author|Maintainer|Core|Former|Lead) /, (w) => w.toLowerCase());
   const word = text.split(/[\s,:]/)[0];
   // A product name ("Linux और Git के निर्माता", "Redux, équipe React") stays as written
   if (english.split(/[\s,]+/).includes(word)) return text;
@@ -57,6 +58,20 @@ function isolateHandle(text: string, f: ProfileFacts, { locale }: Pick<I18n, 'lo
 /** Two sentences: no space after full-width CJK punctuation ("…です。GitHub…") */
 function joinSentences(a: string, b: string): string {
   return /[。！？]$/.test(a) ? a + b : `${a} ${b}`;
+}
+
+/**
+ * A gallery tagline for use inside a sentence of this locale: lowercased the
+ * way the locale's own profile templates do it ({taglineLower}), else as-is.
+ */
+export function taglineInSentence(f: Pick<ProfileFacts, 'login' | 'knownFor'>, i18n: I18n): string | undefined {
+  const tagline = knownFor(f as ProfileFacts, i18n);
+  if (!tagline) return undefined;
+  const p = i18n.m.profile;
+  // English keeps the capital after a dash ("— Creator of Linux") but not in parentheses
+  const lowers =
+    i18n.locale === 'en' || [p.introTagline, p.whoATagline].some((t) => t.includes('{taglineLower}'));
+  return lowers ? lowerFirst(tagline, f as ProfileFacts, i18n) : tagline;
 }
 
 function taglineVars(f: ProfileFacts, i18n: I18n): Record<string, string> | undefined {

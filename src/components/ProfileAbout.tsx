@@ -1,4 +1,4 @@
-import { fmt, plural } from '../i18n';
+import { fmt, localePath, plural } from '../i18n';
 import { useI18n } from '../i18n/react';
 import { profileFacts } from '../lib/profileFacts';
 import {
@@ -12,10 +12,18 @@ import type { ScanResult } from '../lib/types';
 const card = 'w-full max-w-3xl mx-auto rounded-lg border border-gh-border bg-gh-bg-secondary p-4 sm:p-5';
 
 /** Plain-language summary of a profile: readable, quotable, crawlable */
-export function ProfileSummary({ result }: { result: ScanResult }) {
+export function ProfileSummary({
+  result,
+  languagePages = {},
+}: {
+  result: ScanResult;
+  /** Language name → slug of the language pages that exist */
+  languagePages?: Record<string, string>;
+}) {
   const i18n = useI18n();
   const s = i18n.m.about;
   const facts = profileFacts(result);
+  const linked = facts.languages.filter((l) => languagePages[l.name]);
   const date = formatDay(facts.scannedAt, i18n.locale);
 
   return (
@@ -28,6 +36,22 @@ export function ProfileSummary({ result }: { result: ScanResult }) {
           {text}
         </p>
       ))}
+      {linked.length > 0 && (
+        <p className='text-sm text-gh-text-secondary'>
+          {s.languagePages}{' '}
+          {linked.map((l, i) => (
+            <span key={l.name}>
+              {i > 0 && ', '}
+              <a
+                href={localePath(i18n.locale, `/languages/${languagePages[l.name]}`)}
+                className='text-gh-accent hover:underline'
+              >
+                {l.name}
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
       <p className='text-xs text-gh-text-secondary/80'>
         {date ? fmt(s.sourceDate, { date }) : s.source}
       </p>
