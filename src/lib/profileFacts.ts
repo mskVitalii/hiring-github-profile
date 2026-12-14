@@ -39,12 +39,28 @@ export interface ProfileFacts {
   /** Non-language skills per category, strongest first */
   stack: { category: CategoryId; categoryName: string; skills: string[] }[];
   topRepos: RepoFact[];
+  /** Most-starred repos written in each of the main languages (see LANGUAGE_REPOS) */
+  languageRepos: Record<string, RepoFact[]>;
   lastActive?: string;
   scannedAt?: string;
   mode: 'basic' | 'deep';
 }
 
 const TOP_REPOS = 6;
+/** Repos listed per language, for the main languages only */
+const LANGUAGE_REPOS = 3;
+const LANGUAGE_REPOS_FOR = 5;
+/** A secondary language "writes" a repo when it holds this much of its code */
+const REPO_LANGUAGE_MIN_SHARE = 0.25;
+
+/** Whether a repo is written in a language: GitHub's primary language, or a large share of its code */
+export function repoWrittenIn(repo: RepoInfo, language: string): boolean {
+  if (repo.primaryLanguage === language) return true;
+  const langs = repo.techs.filter((t) => t.category === 'languages' && t.bytes);
+  const total = langs.reduce((sum, t) => sum + (t.bytes ?? 0), 0);
+  const bytes = langs.find((t) => t.name === language)?.bytes ?? 0;
+  return total > 0 && bytes / total >= REPO_LANGUAGE_MIN_SHARE;
+}
 
 function repoFact(repo: RepoInfo): RepoFact {
   return {
@@ -95,6 +111,15 @@ export function profileFacts(result: ScanResult): ProfileFacts {
         skills: c.skills.slice(0, 8).map((s) => s.name),
       })),
     topRepos: byStars.slice(0, TOP_REPOS).map(repoFact),
+    languageRepos: Object.fromEntries(
+      languages.slice(0, LANGUAGE_REPOS_FOR).map((s) => [
+        s.name,
+        byStars
+          .filter((r) => repoWrittenIn(r, s.name))
+          .slice(0, LANGUAGE_REPOS)
+          .map(repoFact),
+      ]),
+    ),
     lastActive,
     scannedAt: result.scannedAt,
     mode: result.mode,

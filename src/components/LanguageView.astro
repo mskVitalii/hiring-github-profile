@@ -1,0 +1,176 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { LOCALE_TAGS, formatNumber, localePath, type Locale } from '../i18n';
+import type { LanguagePage } from '../lib/languageIndex';
+import { languagePath } from '../lib/languageMarkdown';
+import {
+  developerLabel,
+  languageAsOf,
+  languageDescription,
+  languageSummary,
+  LANGUAGE_STRINGS,
+} from '../lib/languageText';
+import { DEVELOPERS_OG_PATH } from '../lib/ogCard';
+
+/** /languages/<slug>: famous programmers who write one language */
+interface Props {
+  locale: Locale;
+  page: LanguagePage;
+  /** Every language page, for the "all languages" links */
+  all: LanguagePage[];
+}
+
+const { locale, page, all } = Astro.props;
+const t = LANGUAGE_STRINGS[locale];
+const site = Astro.site!;
+const abs = (path: string) => new URL(localePath(locale, path), site).toString();
+const path = languagePath(page.slug);
+const heading = t.heading(page.name);
+const description = languageDescription(page, locale);
+const summary = languageSummary(page, locale);
+const asOf = languageAsOf(page, locale);
+
+const structuredData = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: heading,
+    headline: heading,
+    description,
+    abstract: summary,
+    url: abs(path),
+    inLanguage: LOCALE_TAGS[locale],
+    about: { '@type': 'ComputerLanguage', name: page.name },
+    isPartOf: { '@type': 'CollectionPage', name: t.languages, url: abs('/languages') },
+    ...(page.scannedAt ? { dateModified: page.scannedAt } : {}),
+    mainEntity: {
+      '@type': 'ItemList',
+      name: heading,
+      itemListOrder: 'https://schema.org/ItemListOrderDescending',
+      numberOfItems: page.developers.length,
+      itemListElement: page.developers.map((d, i) => {
+        const { name, tagline } = developerLabel(d, locale);
+        return {
+          '@type': 'ListItem',
+          position: i + 1,
+          url: abs(`/${d.entry.profile.login}`),
+          item: {
+            '@type': 'Person',
+            name,
+            ...(tagline ? { description: tagline } : {}),
+            url: abs(`/${d.entry.profile.login}`),
+            sameAs: `https://github.com/${d.entry.profile.login}`,
+            knowsAbout: { '@type': 'ComputerLanguage', name: page.name },
+          },
+        };
+      }),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: t.home, item: abs('/') },
+      { '@type': 'ListItem', position: 2, name: t.developers, item: abs('/developers') },
+      { '@type': 'ListItem', position: 3, name: t.languages, item: abs('/languages') },
+      { '@type': 'ListItem', position: 4, name: page.name },
+    ],
+  },
+];
+const link = 'text-gh-accent hover:underline';
+---
+
+<Layout locale={locale} path={path} title={t.pageTitle(page.name)} description={description}
+  structuredData={structuredData} markdownPath={localePath(locale, `${path}.md`)}
+  ogImage={{ path: DEVELOPERS_OG_PATH, alt: heading }}>
+  <main class='min-h-screen px-4 py-10'>
+    <article class='mx-auto max-w-4xl space-y-8'>
+      <header class='space-y-3'>
+        <nav aria-label='Breadcrumb' class='text-sm text-gh-text-secondary'>
+          <a href={localePath(locale, '/')} class={link}>{t.home}</a>
+          <span aria-hidden='true'> / </span>
+          <a href={localePath(locale, '/developers')} class={link}>{t.developers}</a>
+          <span aria-hidden='true'> / </span>
+          <a href={localePath(locale, '/languages')} class={link}>{t.languages}</a>
+        </nav>
+        <h1 class='text-3xl font-bold text-gh-text'>{heading}</h1>
+        <p class='text-lg text-gh-text'>{summary}</p>
+        <p class='text-gh-text-secondary max-w-3xl'>{t.intro(page.name, page.developers.length)}</p>
+        {asOf && <p class='text-xs text-gh-text-secondary'>{asOf} {t.method}</p>}
+      </header>
+
+      <ol class='space-y-4'>
+        {page.developers.map((d, i) => {
+          const { name, tagline } = developerLabel(d, locale);
+          const login = d.entry.profile.login;
+          return (
+            <li class='rounded-lg border border-gh-border bg-gh-bg-secondary p-4'>
+              <h2 class='flex items-center gap-3 text-lg font-semibold'>
+                <span class='text-gh-text-secondary text-sm w-6'>{i + 1}.</span>
+                <img src={d.entry.avatar} alt='' width='36' height='36' loading='lazy' class='rounded-full' />
+                <a href={localePath(locale, `/${login}`)} class={link}>{name}</a>
+                <span class='text-xs font-normal text-gh-text-secondary'>@{login}</span>
+              </h2>
+              <dl class='mt-2 ml-9 grid gap-1 text-sm sm:grid-cols-[max-content_1fr] sm:gap-x-4'>
+                {tagline && (
+                  <>
+                    <dt class='text-gh-text-secondary'>{t.knownFor}</dt>
+                    <dd class='text-gh-text'>{tagline}</dd>
+                  </>
+                )}
+                <dt class='text-gh-text-secondary'>{page.name}</dt>
+                <dd class='text-gh-text'>{t.share(page.name, d)}</dd>
+                {d.topRepos.length > 0 && (
+                  <>
+                    <dt class='text-gh-text-secondary'>{t.reposIn(page.name)}</dt>
+                    <dd class='text-gh-text'>
+                      {d.topRepos.map((r, j) => (
+                        <>
+                          {j > 0 && ', '}
+                          <a href={r.url} rel='noopener' class={link}>{r.name}</a>
+                          {r.stars > 0 && <span class='text-xs text-gh-text-secondary'> ★{formatNumber(locale, r.stars)}</span>}
+                        </>
+                      ))}
+                    </dd>
+                  </>
+                )}
+              </dl>
+            </li>
+          );
+        })}
+      </ol>
+
+      {page.related.length > 0 && (
+        <section aria-labelledby='related' class='space-y-2'>
+          <h2 id='related' class='text-xl font-semibold text-gh-text'>{t.related}</h2>
+          <p class='text-sm text-gh-text-secondary'>{t.relatedLead(page.name)}</p>
+          <ul class='flex flex-wrap gap-2'>
+            {page.related.map((r) => (
+              <li>
+                <a href={localePath(locale, languagePath(r.slug))} class='inline-block rounded-full border border-gh-border px-3 py-1 text-sm text-gh-accent hover:bg-gh-bg-secondary'>
+                  {r.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <nav aria-labelledby='all-languages' class='space-y-2 border-t border-gh-border pt-6'>
+        <h2 id='all-languages' class='text-base font-semibold text-gh-text'>
+          <a href={localePath(locale, '/languages')} class={link}>{t.allLanguages}</a>
+        </h2>
+        <p class='text-sm leading-relaxed'>
+          {all.map((p, i) => (
+            <>
+              {i > 0 && ' · '}
+              {p.slug === page.slug
+                ? <span aria-current='page' class='text-gh-text'>{p.name}</span>
+                : <a href={localePath(locale, languagePath(p.slug))} class={link}>{p.name}</a>}
+            </>
+          ))}
+        </p>
+      </nav>
+    </article>
+  </main>
+</Layout>

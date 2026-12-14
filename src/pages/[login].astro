@@ -6,12 +6,15 @@ import { findGalleryProfile } from '../lib/gallery';
 import { ogImagePath } from '../lib/ogCard';
 import { galleryOgImage } from '../lib/ogImage';
 import { scanGalleryForPrerender } from '../lib/prerenderGallery';
+import { loadLanguagePages } from '../lib/developerIndex';
+import { languagePageSlugs } from '../lib/languageIndex';
 import type { ScanResult } from '../lib/types';
 
 export const prerender = true;
 
 export const getStaticPaths = (async () => {
   const scans = await scanGalleryForPrerender();
+  const languagePages = languagePageSlugs(await loadLanguagePages('en'));
   return Promise.all(
     scans.map(async (result) => {
       // The gallery's casing is the canonical URL
@@ -20,14 +23,15 @@ export const getStaticPaths = (async () => {
       const image = await galleryOgImage(login);
       return {
         params: { login },
-        props: { result, ogImage: image ? { path: ogImagePath(login), alt: image.alt } : undefined },
+        props: { result, languagePages, ogImage: image ? { path: ogImagePath(login), alt: image.alt } : undefined },
       };
     }),
   );
 }) satisfies GetStaticPaths;
 
-const { result, ogImage } = Astro.props as {
+const { result, ogImage, languagePages } = Astro.props as {
   result: ScanResult;
+  languagePages: Record<string, string>;
   ogImage?: { path: string; alt: string };
 };
 ---
@@ -38,4 +42,5 @@ const { result, ogImage } = Astro.props as {
   user={result.user}
   initialResult={result}
   ogImage={ogImage}
+  languagePages={languagePages}
 />

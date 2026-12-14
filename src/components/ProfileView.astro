@@ -16,9 +16,11 @@ interface Props {
   initialResult: ScanResult | null;
   /** Generated preview image of this profile (prerendered gallery profiles only) */
   ogImage?: { path: string; alt: string };
+  /** Language name → slug of the language pages in this build */
+  languagePages?: Record<string, string>;
 }
 
-const { locale, rawUsername, user, initialResult, ogImage } = Astro.props;
+const { locale, rawUsername, user, initialResult, ogImage, languagePages } = Astro.props;
 const ru = locale === 'ru';
 const site = Astro.site!;
 const gallery = findGalleryProfile(rawUsername);
@@ -132,5 +134,5 @@ const breadcrumbs = user
     const bodyElement = document.querySelector('body');
     window.__BASE_URL__ = bodyElement?.getAttribute('data-base-url') || '/';
   </script>
-  <App client:idle initialResult={initialResult} locale={locale} initialPath={pagePath} />
+  <App client:idle initialResult={initialResult} locale={locale} initialPath={pagePath} languagePages={languagePages} />
 </Layout>

@@ -23,6 +23,10 @@ const buildTime = new Date().toISOString();
 const galleryUrls = new Set(galleryPages);
 // Pages that list gallery data, rebuilt with it
 const dailyPages = new Set([site, `${site}/ru`, `${site}/developers`, `${site}/ru/developers`]);
+// /languages and /languages/<slug> (+ /ru/...): prerendered from the same scans.
+// The language pages exist only in builds with the gallery sweep, so the
+// sitemap picks them up from the build output instead of a fixed list
+const languagePage = /^https:\/\/[^/]+(\/ru)?\/languages(\/[a-z0-9-]+)?\/?$/;
 
 const enableSentry = process.env.ENABLE_SENTRY === 'true';
 if (enableSentry) {
@@ -64,7 +68,11 @@ export default defineConfig({
       // hreflang alternates (xhtml:link) between /x and /ru/x
       i18n: { defaultLocale: 'en', locales: { en: 'en-US', ru: 'ru-RU' } },
       serialize(item) {
-        if (galleryUrls.has(item.url) || dailyPages.has(item.url.replace(/\/$/, ''))) {
+        if (
+          galleryUrls.has(item.url) ||
+          dailyPages.has(item.url.replace(/\/$/, '')) ||
+          languagePage.test(item.url)
+        ) {
           return { ...item, lastmod: buildTime, changefreq: ChangeFreqEnum.DAILY };
         }
         return item;
