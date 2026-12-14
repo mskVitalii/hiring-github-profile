@@ -41,7 +41,9 @@ export default function UserCard({
           </a>
         </h1>
         {user.name && (
-          <p className='text-sm text-gh-text-secondary'>@{user.login}</p>
+          <p className='text-sm text-gh-text-secondary'>
+            <bdi>@{user.login}</bdi>
+          </p>
         )}
         {user.bio && (
           <p className='text-sm text-gh-text-secondary mt-1 truncate'>

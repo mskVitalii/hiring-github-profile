@@ -1,4 +1,4 @@
-import { fmt, formatList, formatMonth, formatNumber, LOCALE_TAGS, plural } from '../i18n';
+import { fmt, formatList, formatMonth, formatNumber, LOCALE_TAGS, localeDir, plural } from '../i18n';
 import type { I18n } from '../i18n/react';
 import { findGalleryProfile } from './gallery';
 import { localizeProfile } from './gallery.i18n';
@@ -44,6 +44,14 @@ function lowerFirst(text: string, f: ProfileFacts, { locale }: Pick<I18n, 'local
     return text;
   }
   return text[0].toLocaleLowerCase(LOCALE_TAGS[locale]) + text.slice(1);
+}
+
+/**
+ * In right-to-left text "@torvalds" would render as "torvalds@": isolate the
+ * handle as a left-to-right run (U+2066 … U+2069)
+ */
+function isolateHandle(text: string, f: ProfileFacts, { locale }: Pick<I18n, 'locale'>): string {
+  return localeDir(locale) === 'rtl' ? text.replaceAll(`@${f.login}`, `\u2066@${f.login}\u2069`) : text;
 }
 
 /** Two sentences: no space after full-width CJK punctuation ("…です。GitHub…") */
@@ -107,7 +115,7 @@ export function summaryParagraphs(f: ProfileFacts, i18n: I18n): string[] {
     const top = f.topRepos.slice(0, 3).map((r) => r.name);
     paragraphs.push(fmt(p.topProjects, { name, list: list(top) }));
   }
-  return paragraphs;
+  return paragraphs.map((text) => isolateHandle(text, f, i18n));
 }
 
 export interface FaqEntry {
@@ -132,7 +140,7 @@ export function profileFaq(f: ProfileFacts, i18n: I18n): FaqEntry[] {
     const login = projects.length
       ? fmt(p.whoLoginProjects, { login: f.login, projects: list(projects) })
       : fmt(p.whoLogin, { login: f.login });
-    faq.push({ question: fmt(p.whoQ, { name }), answer: joinSentences(who, login) });
+    faq.push({ question: fmt(p.whoQ, { name }), answer: isolateHandle(joinSentences(who, login), f, i18n) });
   }
 
   if (f.languages.length) {

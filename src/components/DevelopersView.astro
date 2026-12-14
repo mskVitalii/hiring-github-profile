@@ -89,7 +89,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').rep
                         <img src={avatar} alt='' width='28' height='28' loading='lazy' class='rounded-full' />
                         <span>{profile.name}</span>
                       </a>
-                      <span class='text-xs text-gh-text-secondary'>@{profile.login}</span>
+                      <span class='text-xs text-gh-text-secondary'><bdi>@{profile.login}</bdi></span>
                     </th>
                     <td class='p-2 text-gh-text-secondary'>{profile.tagline}</td>
                     <td class='p-2 text-gh-text-secondary'>
