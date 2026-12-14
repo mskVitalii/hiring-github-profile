@@ -23,6 +23,7 @@ const STRINGS = {
     title: 'Title',
     noTitle: 'No title',
     showIntro: 'Name & bio',
+    showCard: 'Stack card image',
     showFooter: 'Footer credit',
     badges: 'Skill badges',
     show: 'Show',
@@ -80,6 +81,7 @@ const STRINGS = {
     title: 'Заголовок',
     noTitle: 'Без заголовка',
     showIntro: 'Имя и био',
+    showCard: 'Картинка-карточка стека',
     showFooter: 'Ссылка на сервис в подвале',
     badges: 'Бейджи навыков',
     show: 'Показывать',
@@ -137,6 +139,7 @@ const STRINGS = {
   title: string;
   noTitle: string;
   showIntro: string;
+  showCard: string;
   showFooter: string;
   badges: string;
   show: string;
@@ -283,6 +286,7 @@ export default function CustomizePanel({
           />
         </label>
         {toggle('showIntro', s.showIntro)}
+        {toggle('showCard', s.showCard)}
         {toggle('showFooter', s.showFooter)}
       </Group>
 

@@ -47,6 +47,14 @@ Profiles listed in `src/lib/gallery.ts` are scanned on the server by `getProfile
 - Gallery URLs are added to the sitemap in `astro.config.mjs`, with `lastmod` = build time for them and `/`
 - YouTube subscriber counts in `gallery.ts` are a manual snapshot (date in the comment)
 
+### Embeddable stack card (`/card/<login>.svg`)
+
+A README image that links back to the site (growth/backlinks): `[![Tech stack](https://hiring-github-profile.vercel.app/card/<login>.svg)](https://hiring-github-profile.vercel.app/<login>)`. `src/lib/stackCard.ts` (pure, tested) builds `CardData` from a scan and draws the SVG: 495 px wide, avatar embedded as a data URL (GitHub's camo won't load external images inside an SVG), name, `@login · N repos · ★ stars`, top languages with bars (byte share on deep scans, repo counts on basic), up to 10 framework/tool chips, `hiring-github-profile.vercel.app` + brand in the footer. System font stack, no fonts/scripts/external refs; all user text goes through `escapeXml` (also strips XML-invalid chars) and `fitText` (estimated widths, CJK/emoji wide, never splits graphemes). Query: `theme=dark|light|auto` (default dark; `auto` = `prefers-color-scheme` inside the SVG), `hide=a,b` (lower-cased names), `langs=0..8` (default 5). English only, like og:image.
+
+- Route `src/pages/card/[login].svg.ts`: **SSR for every login, gallery included** (not prerendered: a static file would ignore `?theme`/`?hide`). Always answers with a drawable SVG: invalid/unknown login → "User not found" SVG with 404; any failure → "temporarily unavailable" SVG with 200 and a 2-minute cache. Never a 5xx image
+- Data/cost (`src/lib/stackCardService.ts`, `getCardData()` never throws): CDN `CARD_CACHE_CONTROL` (`max-age=3600, s-maxage=86400, stale-while-revalidate=604800`) → bounded per-instance memory → shared store `hgp:card:v1:<login>` (compact card data incl. avatar; fresh for a day, kept 30 days as a fallback; separate from `hgp:scan:v1:`) → GitHub. Gallery logins reuse `getProfileScan` (whose store entries the production build's prerender sweep writes, so normally no GitHub calls). Everyone else: **basic scan on the server `GITHUB_TOKEN`** (`scanUser(..., { deep: false, repoPages: 1, manifestLimit: 15 })`: user + first 100 repos = 2 API requests + root manifests via raw), never deep; rejected/exhausted token → retry unauthenticated. Query variants are separate CDN entries but share the memory/store layers, so cost is per login per day. Stale stored card on failure or partial scan (`CARD_RETRY_CACHE_CONTROL`, 10 min); only complete scans are stored
+- In the app: `StackCardPanel` (above the README preview) shows the live card and copy-ready Markdown (theme select) / HTML (`<picture>` that follows the viewer's GitHub theme) snippets; `MarkdownSettings.showCard` (**default on**: the card is the growth loop, and like the footer credit it is one click to turn off) puts the card under the README title; skills hidden in the editor are passed as `?hide=` (`cardQuery()`). `MarkdownPreview` renders `/card/*.svg` images full width instead of badge height
+
 ### Auth modes
 
 | Mode | Token source | Scan execution |
@@ -101,6 +109,7 @@ Profiles are addressable via path (`/:username`) or query param (`?u=username`).
 | `src/i18n/`, `src/lib/gallery.i18n.ts` | Locales, paths, plurals, React locale context; Russian gallery texts |
 | `src/lib/profileFacts.ts`, `profileText.ts`, `profileMarkdown.ts`, `developerIndex.ts` | Facts from a scan → summary/FAQ text, Markdown, llms.txt, /developers data |
 | `src/lib/ogCard.ts`, `src/lib/ogImage.tsx`, `src/pages/og/` | Social preview images: card data (pure) and build-time PNG rendering |
+| `src/lib/stackCard.ts`, `src/lib/stackCardService.ts`, `src/pages/card/[login].svg.ts`, `src/components/StackCardPanel.tsx` | Embeddable README stack card: SVG (pure), cached data loading, route, in-app preview + snippets |
 | `src/lib/*.test.ts`, `src/components/App.ssr.test.tsx` | Vitest tests for detection, manifests, markdown, profile cache, SSR + hydration (happy-dom) |
 | `src/pages/api/scan.ts` | Server-side scan proxy (requires OAuth cookie) |
 | `src/pages/api/auth/*` | OAuth login / callback / session / logout |
@@ -123,8 +132,8 @@ Add a test case in `src/lib/detect.test.ts` for anything with a false-positive r
 |---|---|---|
 | `GITHUB_CLIENT_ID` | `src/pages/api/auth/login.ts`, `callback.ts` | GitHub OAuth App client ID |
 | `GITHUB_CLIENT_SECRET` | `src/pages/api/auth/callback.ts` | GitHub OAuth App client secret (server-only) |
-| `GITHUB_TOKEN` | `src/lib/profileCache.ts`, `src/pages/[username].astro` | Optional server token: deep scans for gallery profiles, higher rate limit for profile metadata |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) | `src/lib/scanStore.ts` | Optional Upstash Redis for the shared gallery scan store (set by Vercel's Upstash integration) |
+| `GITHUB_TOKEN` | `src/lib/profileCache.ts`, `src/lib/stackCardService.ts`, `src/lib/ssrProfile.ts` | Optional server token: deep scans for gallery profiles, basic scans for stack cards, higher rate limit for profile metadata |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) | `src/lib/scanStore.ts` | Optional Upstash Redis for the shared gallery scan store and stack card store (set by Vercel's Upstash integration) |
 | `PRERENDER_GALLERY` | `src/lib/prerenderGallery.ts` | `true`/`false` overrides whether the build prerenders gallery profiles (default: production builds only) |
 | `PUBLIC_SENTRY_DSN` | `sentry.client.config.js` | Sentry DSN (browser-accessible) |
 | `ENABLE_SENTRY` | `astro.config.mjs` | Gates `@sentry/astro` integration at build time (`true`/`false`) |

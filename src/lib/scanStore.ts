@@ -57,31 +57,39 @@ async function command(args: (string | number)[]): Promise<unknown> {
   return data.result ?? null;
 }
 
-/** Never throws: the store is an optimisation, not a dependency */
-export async function readStoredScan(login: string): Promise<StoredScan | null> {
+/**
+ * Generic JSON entry. Never throws: the store is an optimisation, not a
+ * dependency. Each caller owns its key prefix (scans, stack cards).
+ */
+export async function readStoredJson<T>(key: string): Promise<T | null> {
   try {
-    const raw = await command(['GET', KEY_PREFIX + login.toLowerCase()]);
-    if (typeof raw !== 'string') return null;
-    const entry = JSON.parse(raw) as StoredScan;
-    if (!entry || typeof entry.at !== 'number' || !entry.result) return null;
-    entry.result.scannedAt ??= new Date(entry.at).toISOString();
-    return entry;
+    const raw = await command(['GET', key]);
+    return typeof raw === 'string' ? (JSON.parse(raw) as T) : null;
   } catch (error) {
-    console.error(`[profile] ${login}: store read failed: ${(error as Error).message}`);
+    console.error(`[store] ${key}: read failed: ${(error as Error).message}`);
     return null;
   }
 }
 
-export async function writeStoredScan(login: string, entry: StoredScan): Promise<void> {
+export async function writeStoredJson(
+  key: string,
+  value: unknown,
+  ttlSeconds = STORE_TTL_SECONDS,
+): Promise<void> {
   try {
-    await command([
-      'SET',
-      KEY_PREFIX + login.toLowerCase(),
-      JSON.stringify(entry),
-      'EX',
-      STORE_TTL_SECONDS,
-    ]);
+    await command(['SET', key, JSON.stringify(value), 'EX', ttlSeconds]);
   } catch (error) {
-    console.error(`[profile] ${login}: store write failed: ${(error as Error).message}`);
+    console.error(`[store] ${key}: write failed: ${(error as Error).message}`);
   }
+}
+
+export async function readStoredScan(login: string): Promise<StoredScan | null> {
+  const entry = await readStoredJson<StoredScan>(KEY_PREFIX + login.toLowerCase());
+  if (!entry || typeof entry.at !== 'number' || !entry.result) return null;
+  entry.result.scannedAt ??= new Date(entry.at).toISOString();
+  return entry;
+}
+
+export function writeStoredScan(login: string, entry: StoredScan): Promise<void> {
+  return writeStoredJson(KEY_PREFIX + login.toLowerCase(), entry);
 }

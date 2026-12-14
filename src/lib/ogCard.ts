@@ -124,9 +124,14 @@ const MIN_LUMINANCE = 0.35;
 
 const luminance = ([r, g, b]: number[]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 
+/** GitHub linguist color as is (site accent for unknown languages) */
+export function linguistColor(name: string): string {
+  return LANGUAGE_COLORS[name] ?? ACCENT;
+}
+
 /** Linguist color, lightened until it stands out on the #0d1117 background */
 export function languageColor(name: string): string {
-  const color = LANGUAGE_COLORS[name] ?? ACCENT;
+  const color = linguistColor(name);
   let rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
   if (luminance(rgb) >= MIN_LUMINANCE) return color;
   while (luminance(rgb) < MIN_LUMINANCE) rgb = rgb.map((c) => Math.round(c + (255 - c) * 0.2));

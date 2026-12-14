@@ -11,6 +11,8 @@ export type FrameworkLanguageMode = 'auto' | 'always' | 'never';
 export interface MarkdownSettings {
   title: string;
   showIntro: boolean;
+  /** Embeddable stack card (/card/<login>.svg) under the title */
+  showCard: boolean;
   showBadges: boolean;
   badgeStyle: BadgeStyle;
   frameworkLanguage: FrameworkLanguageMode;
@@ -45,6 +47,7 @@ export interface ProfileSelection {
 export const DEFAULT_SETTINGS: MarkdownSettings = {
   title: 'Tech Stack',
   showIntro: false,
+  showCard: true,
   showBadges: true,
   badgeStyle: 'flat-square',
   frameworkLanguage: 'auto',
