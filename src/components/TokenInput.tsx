@@ -8,6 +8,14 @@ import {
   validateToken,
 } from '../lib/token';
 
+/**
+ * Fine-grained token: it defaults to read-only access to public repositories
+ * and needs no permissions. (A classic token with `public_repo` would grant
+ * write access to every public repo.) Unsupported pre-fill params are ignored.
+ */
+const NEW_TOKEN_URL =
+  'https://github.com/settings/personal-access-tokens/new?name=GitHub%20Skills%20Scanner&description=Read-only%20public%20data%20for%20hiring-github-profile&expires_in=90';
+
 interface TokenInputProps {
   onTokenChange?: (token: string | null) => void;
 }
@@ -38,7 +46,7 @@ export function TokenInput({ onTokenChange }: TokenInputProps) {
 
     const isValid = await validateToken(inputValue);
     if (!isValid) {
-      setError('Invalid token. Make sure it has read:public_repo access.');
+      setError('GitHub rejected this token. Check that it is copied in full and not expired.');
       setIsValidating(false);
       return;
     }
@@ -129,7 +137,7 @@ export function TokenInput({ onTokenChange }: TokenInputProps) {
                       setInputValue(e.target.value);
                       setError(null);
                     }}
-                    placeholder='ghp_xxxxxxxx...'
+                    placeholder='github_pat_… or ghp_…'
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
@@ -154,20 +162,31 @@ export function TokenInput({ onTokenChange }: TokenInputProps) {
                   </button>
                 </div>
 
-                <p className='token-hint'>
+                <div className='token-hint'>
                   <a
-                    href='https://github.com/settings/tokens/new?description=GitHub%20Skills%20Scanner'
+                    href={NEW_TOKEN_URL}
                     target='_blank'
                     rel='noreferrer'
                   >
-                    Create a Personal Access Token →
+                    Create a token on GitHub →
                   </a>
-                  <br />
+                  {/* An empty permissions form looks like a mistake; it is the point */}
+                  <ol className='token-steps'>
+                    <li>Enter any name and pick an expiration.</li>
+                    <li>
+                      Keep <strong>Repository access: Public repositories</strong>{' '}
+                      (read-only).
+                    </li>
+                    <li>
+                      <strong>Don't add permissions</strong> — none are needed,
+                      the scanner reads public data only.
+                    </li>
+                    <li>Click Generate token, copy it and paste it above.</li>
+                  </ol>
                   <small>
-                    No scopes needed — public data only. Kept in this browser
-                    and never sent to our server.
+                    Kept in this browser and never sent to our server.
                   </small>
-                </p>
+                </div>
               </>
             ) : (
               <>
@@ -359,6 +378,20 @@ export function TokenInput({ onTokenChange }: TokenInputProps) {
         .token-hint a {
           color: #58a6ff;
           text-decoration: none;
+        }
+
+        .token-steps {
+          margin: 0.5rem 0;
+          padding-left: 1.1rem;
+          list-style: decimal;
+        }
+
+        .token-steps li + li {
+          margin-top: 0.2rem;
+        }
+
+        .token-steps strong {
+          color: #c9d1d9;
         }
 
         .token-hint a:hover {

@@ -51,7 +51,7 @@ Profiles listed in `src/lib/gallery.ts` are scanned on the server by `getProfile
 | Mode | Token source | Scan execution |
 |---|---|---|
 | No token | — | Client-side; only primary language + topics (~1–3 requests) |
-| PAT | `localStorage` (via `src/lib/token.ts`) | Client-side; full language + file-tree scan |
+| PAT | `localStorage` (via `src/lib/token.ts`) | Client-side; full language + file-tree scan. `TokenInput` links to a **fine-grained** token (public repos, read-only, no permissions) — never preselect classic `public_repo`, it grants write access |
 | GitHub OAuth | httpOnly cookie (`gh_oauth_token`) | Server-side via `/api/scan`; same full scan |
 
 An expired/revoked token (GitHub 401 → `BadTokenError`) is dropped, not retried: a PAT is removed from `localStorage` (`clearToken` fires `TOKEN_CLEARED_EVENT` so `TokenInput` updates), `/api/scan` clears the OAuth cookies and answers 401 `code: 'token_expired'`; `App` shows a dismissible notice and falls back to a basic scan. The server `GITHUB_TOKEN` can't be removed from code: on 401 gallery scans fall back to unauthenticated and log it.
