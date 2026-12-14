@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { trackAnalyticsEvent } from '../lib/analytics';
-import { clearToken, getToken, saveToken, validateToken } from '../lib/token';
+import {
+  clearToken,
+  getToken,
+  saveToken,
+  TOKEN_CLEARED_EVENT,
+  validateToken,
+} from '../lib/token';
 
 interface TokenInputProps {
   onTokenChange?: (token: string | null) => void;
@@ -14,8 +20,11 @@ export function TokenInput({ onTokenChange }: TokenInputProps) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const saved = getToken();
-    setToken(saved);
+    const sync = () => setToken(getToken());
+    sync();
+    // The app removes a token GitHub rejected (expired or revoked)
+    window.addEventListener(TOKEN_CLEARED_EVENT, sync);
+    return () => window.removeEventListener(TOKEN_CLEARED_EVENT, sync);
   }, []);
 
   const handleAdd = async () => {

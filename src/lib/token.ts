@@ -4,6 +4,8 @@
  */
 
 const TOKEN_KEY = 'github_token';
+/** Fired on window when the stored token is removed outside the token UI */
+export const TOKEN_CLEARED_EVENT = 'hgp:token-cleared';
 
 /**
  * Save GitHub token to localStorage
@@ -36,6 +38,9 @@ export function clearToken(): void {
     localStorage.removeItem(TOKEN_KEY);
   } catch {
     console.error('Failed to clear token from localStorage');
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(TOKEN_CLEARED_EVENT));
   }
 }
 

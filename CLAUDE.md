@@ -37,13 +37,13 @@ GitHub API responses and parsed manifests are cached in `localStorage` for 1 hou
 
 ### Gallery profiles (pre-scanned, CDN-cached)
 
-Profiles listed in `src/lib/gallery.ts` are scanned on the server by `getProfileScan()` (`src/lib/profileCache.ts`, top 100 repos, deep mode when `GITHUB_TOKEN` is set) and cached with `Cache-Control: s-maxage=86400, stale-while-revalidate=604800` (fresh for a day, served stale up to a week while revalidating), plus an in-memory cache per instance.
+Profiles listed in `src/lib/gallery.ts` are scanned on the server by `getProfileScan()` (`src/lib/profileCache.ts`, top 100 repos, deep mode when `GITHUB_TOKEN` is set) and cached with `Cache-Control: s-maxage=86400, stale-while-revalidate=604800` (fresh for a day, served stale up to a week while revalidating), plus an in-memory cache per instance and an optional shared store (`src/lib/scanStore.ts`, Upstash Redis REST, `hgp:scan:v1:<login>`). The store survives deploys, so a cold CDN reads scans from it instead of re-scanning GitHub: fresh for a day, then rescanned; a stale stored scan is served if the rescan fails or is partial. Only complete scans are stored; without credentials the store is a no-op.
 
 - Server scans use reduced deep limits (30 language / 20 tree repos) so a cold CDN doesn't burn the token quota. A rejected or rate-limited token falls back to an unauthenticated scan; a failed scan falls back to the instance's last good result. Partial scans (warnings) get `PARTIAL_CACHE_CONTROL` (5 min); errors map to 404 / 503 (rate limit) / 502
 - `/:username` for a gallery login server-renders the finished result (`<App initialResult>`), with SEO title/description from top skills and `ProfilePage` JSON-LD. `UserCard`/`ProfileEditor` use `preloadableLazy` (preloaded on the server) so the SSR shell contains the result, not the Suspense fallback; `usePersistentState` applies `localStorage` after hydration to avoid mismatches. `App.ssr.test.tsx` guards both
 - Gallery cards and searches for gallery logins are full navigations to the SSR page (hover prefetch via `data-astro-prefetch`); if `/api/profile` fails on the client, `App` falls back to a browser scan
 - `/api/profile/:login` returns the same JSON for in-app navigation; non-gallery logins get 404 so the server token can't be spent on arbitrary users
-- Gallery URLs are added to the sitemap in `astro.config.mjs`
+- Gallery URLs are added to the sitemap in `astro.config.mjs`, with `lastmod` = build time for them and `/`
 - YouTube subscriber counts in `gallery.ts` are a manual snapshot (date in the comment)
 
 ### Auth modes
@@ -53,6 +53,8 @@ Profiles listed in `src/lib/gallery.ts` are scanned on the server by `getProfile
 | No token | — | Client-side; only primary language + topics (~1–3 requests) |
 | PAT | `localStorage` (via `src/lib/token.ts`) | Client-side; full language + file-tree scan |
 | GitHub OAuth | httpOnly cookie (`gh_oauth_token`) | Server-side via `/api/scan`; same full scan |
+
+An expired/revoked token (GitHub 401 → `BadTokenError`) is dropped, not retried: a PAT is removed from `localStorage` (`clearToken` fires `TOKEN_CLEARED_EVENT` so `TokenInput` updates), `/api/scan` clears the OAuth cookies and answers 401 `code: 'token_expired'`; `App` shows a dismissible notice and falls back to a basic scan. The server `GITHUB_TOKEN` can't be removed from code: on 401 gallery scans fall back to unauthenticated and log it.
 
 OAuth flow: `GET /api/auth/login` → GitHub → `GET /api/auth/callback` (exchanges code, sets cookie) → redirect home with `?auth=github`. `GET /api/auth/session` returns the current session state. `POST /api/auth/logout` clears the cookie.
 
@@ -71,7 +73,7 @@ Profiles are addressable via path (`/:username`) or query param (`?u=username`).
 | `src/components/ProjectPicker.tsx` | Include/exclude repos |
 | `src/components/MarkdownPreview.tsx` | Preview/raw markdown, copy, post-copy popup, safe GFM renderer |
 | `src/components/Gallery.tsx` | Famous developers grid (data in `src/lib/gallery.ts`) |
-| `src/lib/profileCache.ts` | Server-side cached scans for gallery profiles |
+| `src/lib/profileCache.ts`, `src/lib/scanStore.ts` | Server-side cached scans for gallery profiles; shared Redis store |
 | `src/pages/api/profile/[login].ts` | CDN-cached JSON scan for gallery profiles |
 | `src/components/SearchBar.tsx`, `TokenInput.tsx`, `GitHubLoginButton.tsx` | Username input, PAT and OAuth controls |
 | `src/lib/catalog/` | **Single source of truth for techs**: category, ecosystem languages, linguist names, topics, keywords, deps, file patterns, compose regex, implications, badge |
@@ -104,6 +106,7 @@ Add a test case in `src/lib/detect.test.ts` for anything with a false-positive r
 | `GITHUB_CLIENT_ID` | `src/pages/api/auth/login.ts`, `callback.ts` | GitHub OAuth App client ID |
 | `GITHUB_CLIENT_SECRET` | `src/pages/api/auth/callback.ts` | GitHub OAuth App client secret (server-only) |
 | `GITHUB_TOKEN` | `src/lib/profileCache.ts`, `src/pages/[username].astro` | Optional server token: deep scans for gallery profiles, higher rate limit for profile metadata |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) | `src/lib/scanStore.ts` | Optional Upstash Redis for the shared gallery scan store (set by Vercel's Upstash integration) |
 | `PUBLIC_SENTRY_DSN` | `sentry.client.config.js` | Sentry DSN (browser-accessible) |
 | `ENABLE_SENTRY` | `astro.config.mjs` | Gates `@sentry/astro` integration at build time (`true`/`false`) |
 | `SENTRY_AUTH_TOKEN` | `astro.config.mjs` | Sentry source map upload (build-time only, never goes to browser) |

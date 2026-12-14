@@ -7,7 +7,7 @@ import {
 } from '../lib/auth';
 import type { ScanProgress } from '../lib/github';
 import { parseUsername } from '../lib/username';
-import { getToken } from '../lib/token';
+import { clearToken, getToken } from '../lib/token';
 import type { ApiErrorResponse, ScanResult } from '../lib/types';
 import { isGalleryLogin } from '../lib/gallery';
 import Gallery from './Gallery';
@@ -149,6 +149,9 @@ function consumeGithubAuthFlag(): boolean {
   return true;
 }
 
+/** The stored PAT or OAuth session was rejected by GitHub */
+class TokenExpiredError extends Error {}
+
 async function scanWithOAuthSession(
   username: string,
   includeArchived: boolean,
@@ -165,6 +168,7 @@ async function scanWithOAuthSession(
     const data = (await response
       .json()
       .catch(() => null)) as ApiErrorResponse | null;
+    if (data?.code === 'token_expired') throw new TokenExpiredError(data.error);
     throw new Error(data?.error || 'GitHub OAuth scan failed');
   }
 
@@ -191,6 +195,8 @@ export default function App({ initialResult = null }: AppProps) {
   const [progress, setProgress] = useState<ScanProgress | null>(null);
   const [result, setResult] = useState<ScanResult | null>(initialResult);
   const [error, setError] = useState<string | null>(null);
+  /** Non-blocking notice, e.g. an expired token was removed */
+  const [notice, setNotice] = useState<string | null>(null);
   const [includeArchived, setIncludeArchived] = useState(true);
   const [token, setToken] = useState<string | null>(null);
   const [oauthSession, setOauthSession] =
@@ -302,21 +308,48 @@ export default function App({ initialResult = null }: AppProps) {
             await fetchGalleryScan(username).catch(() => null))
           : null;
 
+        // The scanner stays out of the initial bundle
+        const loadScanner = () => import('../lib/github');
+        const basicScan = async () =>
+          (await loadScanner()).scanUser(username, undefined, setProgress, {
+            includeArchived,
+          });
+
         if (galleryScan) {
           scanResult = galleryScan;
         } else if (token) {
-          const { scanUser } = await import('../lib/github');
-          scanResult = await scanUser(username, token, setProgress, {
-            includeArchived,
-          });
+          const { scanUser, BadTokenError } = await loadScanner();
+          try {
+            scanResult = await scanUser(username, token, setProgress, {
+              includeArchived,
+            });
+          } catch (err) {
+            if (!(err instanceof BadTokenError)) throw err;
+            // Expired or revoked PAT: forget it and continue without it
+            clearToken();
+            setToken(null);
+            setNotice(
+              'Your GitHub token expired or was revoked, so it was removed. Showing a basic scan — add a new token for the full one.',
+            );
+            trackAnalyticsEvent('token_expired', { token_source: 'pat' });
+            scanResult = await basicScan();
+          }
         } else if (oauthSession.authenticated) {
           setProgress({ phase: 'repos' });
-          scanResult = await scanWithOAuthSession(username, includeArchived);
+          try {
+            scanResult = await scanWithOAuthSession(username, includeArchived);
+          } catch (err) {
+            if (!(err instanceof TokenExpiredError)) throw err;
+            // The server already dropped the session cookies
+            setOauthSession(EMPTY_OAUTH_SESSION);
+            setNotice(
+              'Your GitHub login expired or was revoked. Showing a basic scan — sign in again for the full one.',
+            );
+            trackAnalyticsEvent('token_expired', { token_source: 'oauth' });
+            scanResult = await basicScan();
+          }
         } else {
-          const { scanUser } = await import('../lib/github');
-          scanResult = await scanUser(username, undefined, setProgress, {
-            includeArchived,
-          });
+          scanResult = await basicScan();
         }
 
         const skillsDetected = scanResult.categories.reduce(
@@ -448,6 +481,24 @@ export default function App({ initialResult = null }: AppProps) {
         <section className='px-4'>
           <ProgressBar progress={progress} />
         </section>
+      )}
+
+      {/* Notice */}
+      {notice && (
+        <div
+          role='status'
+          className='max-w-xl mx-auto mt-6 px-4 py-3 rounded-lg border border-gh-orange/50 bg-gh-orange/10 text-gh-orange text-sm flex items-start gap-3'
+        >
+          <span className='flex-1'>{notice}</span>
+          <button
+            type='button'
+            onClick={() => setNotice(null)}
+            aria-label='Dismiss'
+            className='shrink-0 hover:text-gh-text'
+          >
+            ✕
+          </button>
+        </div>
       )}
 
       {/* Error */}

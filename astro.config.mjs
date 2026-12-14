@@ -1,6 +1,6 @@
 // @ts-check
 import react from '@astrojs/react';
-import sitemap from '@astrojs/sitemap';
+import sitemap, { ChangeFreqEnum } from '@astrojs/sitemap';
 import vercel from '@astrojs/vercel';
 import sentry from '@sentry/astro';
 import tailwindcss from '@tailwindcss/vite';
@@ -13,6 +13,11 @@ const site = 'https://hiring-github-profile.vercel.app';
 const galleryPages = GALLERY.flatMap((group) =>
   group.profiles.map((profile) => `${site}/${profile.login}`),
 );
+
+// Gallery scans refresh at least daily and every deploy rebuilds the shell,
+// so the build time is an honest lower bound for "last modified"
+const buildTime = new Date().toISOString();
+const galleryUrls = new Set(galleryPages);
 
 const enableSentry = process.env.ENABLE_SENTRY === 'true';
 
@@ -43,7 +48,15 @@ export default defineConfig({
 
   integrations: [
     react(),
-    sitemap({ customPages: galleryPages }),
+    sitemap({
+      customPages: galleryPages,
+      serialize(item) {
+        if (galleryUrls.has(item.url) || item.url === `${site}/`) {
+          return { ...item, lastmod: buildTime, changefreq: ChangeFreqEnum.DAILY };
+        }
+        return item;
+      },
+    }),
     ...(enableSentry
       ? [
           sentry({

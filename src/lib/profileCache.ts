@@ -5,6 +5,7 @@ import {
   RateLimitError,
   scanUser,
 } from './github';
+import { readStoredScan, writeStoredScan } from './scanStore';
 import type { ScanResult } from './types';
 
 /**
@@ -83,18 +84,57 @@ async function scanWithFallback(login: string): Promise<ScanResult> {
   }
 }
 
+/** A scan and how long this instance may keep serving it */
+interface Loaded {
+  result: ScanResult;
+  ttl: number;
+}
+
+/**
+ * Shared store first (survives deploys and is shared by all instances), then
+ * GitHub. A stored scan, even a stale one, beats a partial or failed scan.
+ */
+async function loadProfile(login: string): Promise<Loaded> {
+  const stored = await readStoredScan(login);
+  const age = stored ? Date.now() - stored.at : Infinity;
+  if (stored && age < MEMORY_TTL) {
+    return { result: stored.result, ttl: MEMORY_TTL - age };
+  }
+
+  let scan: ScanResult;
+  try {
+    scan = await scanWithFallback(login);
+  } catch (error) {
+    if (stored) {
+      console.error(
+        `[profile] ${login}: scan failed (${(error as Error).message}), serving stored scan`,
+      );
+      return { result: stored.result, ttl: PARTIAL_MEMORY_TTL };
+    }
+    throw error;
+  }
+
+  if (scan.warnings.length) {
+    // Partial: retry soon, and prefer a complete stored scan meanwhile
+    return { result: stored?.result ?? scan, ttl: PARTIAL_MEMORY_TTL };
+  }
+  await writeStoredScan(login, { at: Date.now(), result: scan });
+  return { result: scan, ttl: MEMORY_TTL };
+}
+
 export function getProfileScan(login: string): Promise<ScanResult> {
   const key = login.toLowerCase();
   const hit = memory.get(key);
   if (hit && Date.now() - hit.at < hit.ttl) return hit.result;
 
-  const result = scanWithFallback(login).then(
-    (scan) => {
-      if (scan.warnings.length) {
-        entry.ttl = PARTIAL_MEMORY_TTL;
-        // A partial scan never replaces a complete one
-        const previous = lastGood.get(key);
-        if (previous && !previous.warnings.length) return previous;
+  const result = loadProfile(login).then(
+    (loaded) => {
+      entry.ttl = loaded.ttl;
+      const scan = loaded.result;
+      // A partial scan never replaces a complete one
+      const previous = lastGood.get(key);
+      if (scan.warnings.length && previous && !previous.warnings.length) {
+        return previous;
       }
       lastGood.set(key, scan);
       return scan;

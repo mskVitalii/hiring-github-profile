@@ -1,9 +1,19 @@
 import type { APIRoute } from 'astro';
-import { OAUTH_TOKEN_COOKIE } from '../../lib/auth';
-import { scanUser } from '../../lib/github';
+import {
+  getCookieOptions,
+  OAUTH_LOGIN_COOKIE,
+  OAUTH_TOKEN_COOKIE,
+} from '../../lib/auth';
+import { BadTokenError, scanUser } from '../../lib/github';
 import { scanErrorStatus } from '../../lib/profileCache';
 
 export const prerender = false;
+
+const json = (body: object, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
 
 export const GET: APIRoute = async ({ url, cookies }) => {
   const token = cookies.get(OAUTH_TOKEN_COOKIE)?.value;
@@ -11,12 +21,9 @@ export const GET: APIRoute = async ({ url, cookies }) => {
   const includeArchived = url.searchParams.get('includeArchived') !== 'false';
 
   if (!token) {
-    return new Response(
-      JSON.stringify({ error: 'GitHub login expired. Please sign in again.' }),
-      {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' },
-      },
+    return json(
+      { error: 'GitHub login expired. Please sign in again.', code: 'token_expired' },
+      401,
     );
   }
 
@@ -39,6 +46,19 @@ export const GET: APIRoute = async ({ url, cookies }) => {
       },
     });
   } catch (error) {
+    if (error instanceof BadTokenError) {
+      // Revoked or expired: drop the session so the client stops using it
+      const options = { ...getCookieOptions(url), maxAge: 0 };
+      cookies.set(OAUTH_TOKEN_COOKIE, '', options);
+      cookies.set(OAUTH_LOGIN_COOKIE, '', options);
+      return json(
+        {
+          error: 'GitHub login expired or was revoked. Please sign in again.',
+          code: 'token_expired',
+        },
+        401,
+      );
+    }
     const message =
       error instanceof Error
         ? error.message

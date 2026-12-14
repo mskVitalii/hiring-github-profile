@@ -96,4 +96,6 @@ export interface ScanResult {
 
 export interface ApiErrorResponse {
   error: string;
+  /** Machine-readable reason, e.g. the OAuth token was rejected */
+  code?: 'token_expired';
 }
