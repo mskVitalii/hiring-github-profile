@@ -398,12 +398,12 @@ export default {
       pageTitle: 'Mga sikat na {language} programmer at ang kanilang mga proyekto, mula sa GitHub',
       heading: 'Mga sikat na {language} programmer',
       description: {
-        one: '{n} kilalang programmer na gumagamit ng {language}, si {names}: kung saan siya kilala, gaano kalaki ang bahagi ng {language} sa kanyang code at ang pinakasikat niyang mga proyekto sa {language}, batay sa pampublikong datos ng GitHub.',
-        other: '{n} kilalang programmer na gumagamit ng {language}, kabilang sina {names}: kung saan kilala ang bawat isa, gaano kalaki ang bahagi ng {language} sa kanilang code at ang pinakasikat nilang mga proyekto sa {language}, batay sa pampublikong datos ng GitHub.',
+        one: '{n} kilalang programmer na gumagamit ng {language}, kabilang ang {names}: kung saan kilala ang bawat isa, gaano kalaki ang bahagi ng {language} sa kanilang code at ang pinakasikat nilang mga proyekto sa {language}, batay sa pampublikong datos ng GitHub.',
+        other: '{n} kilalang programmer na gumagamit ng {language}, kabilang ang {names}: kung saan kilala ang bawat isa, gaano kalaki ang bahagi ng {language} sa kanilang code at ang pinakasikat nilang mga proyekto sa {language}, batay sa pampublikong datos ng GitHub.',
       },
       summary: 'Ayon sa pampublikong datos ng GitHub, kabilang sa mga pinakakilalang programmer na gumagamit ng {language} sina {names}.',
       intro: {
-        one: '{n} sikat na developer ang may {language} sa tatlong pangunahing programming language niya sa GitHub. Niraranggo ayon sa bahagi ng {language} sa code ng mga pampublikong repository.',
+        one: '{n} sikat na developer ang may {language} sa tatlong pangunahing programming language nila sa GitHub. Niraranggo sila ayon sa bahagi ng {language} sa code ng kanilang mga pampublikong repository.',
         other: '{n} sikat na developer ang may {language} sa tatlong pangunahing programming language nila sa GitHub. Niraranggo sila ayon sa bahagi ng {language} sa code ng kanilang mga pampublikong repository.',
       },
       share: '{share}% ng code ay {language}',
@@ -422,7 +422,7 @@ export default {
       indexTitle: 'Mga sikat na programmer ayon sa programming language, mula sa GitHub',
       indexHeading: 'Mga sikat na programmer ayon sa programming language',
       indexDescription: {
-        one: 'Aling mga sikat na programmer ang gumagamit ng Rust, Go, C, Python o TypeScript? {n} programming language kasama ang mga kilalang developer na gumagamit nito, batay sa pampublikong datos ng GitHub.',
+        one: 'Aling mga sikat na programmer ang gumagamit ng Rust, Go, C, Python o TypeScript? {n} programming language kasama ang mga kilalang developer na gumagamit ng mga ito, batay sa pampublikong datos ng GitHub.',
         other: 'Aling mga sikat na programmer ang gumagamit ng Rust, Go, C, Python o TypeScript? {n} programming language kasama ang mga kilalang developer na gumagamit ng mga ito, batay sa pampublikong datos ng GitHub.',
       },
       indexIntro: 'Sa bawat wika, nakalista ang mga sikat na developer na may ganitong wika sa tatlong pangunahing wika nila sa GitHub, nakaayos ayon sa bahagi nito sa kanilang code.',
