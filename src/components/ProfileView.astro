@@ -14,9 +14,11 @@ interface Props {
   rawUsername: string;
   user: Pick<GitHubUser, 'login' | 'name' | 'bio' | 'avatar_url' | 'html_url'> | null;
   initialResult: ScanResult | null;
+  /** Generated preview image of this profile (prerendered gallery profiles only) */
+  ogImage?: { path: string; alt: string };
 }
 
-const { locale, rawUsername, user, initialResult } = Astro.props;
+const { locale, rawUsername, user, initialResult, ogImage } = Astro.props;
 const ru = locale === 'ru';
 const site = Astro.site!;
 const gallery = findGalleryProfile(rawUsername);
@@ -122,6 +124,7 @@ const breadcrumbs = user
   description={description}
   structuredData={[profileData, faqData, breadcrumbs].filter((d): d is NonNullable<typeof d> => Boolean(d))}
   ogProfile={user ? { username: user.login } : undefined}
+  ogImage={ogImage}
   markdownPath={facts && gallery ? localePath(locale, `/${gallery.login}.md`) : undefined}
   noindex={Astro.response.status === 404}
 >

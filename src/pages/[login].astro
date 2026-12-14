@@ -3,6 +3,8 @@
 import type { GetStaticPaths } from 'astro';
 import ProfileView from '../components/ProfileView.astro';
 import { findGalleryProfile } from '../lib/gallery';
+import { ogImagePath } from '../lib/ogCard';
+import { galleryOgImage } from '../lib/ogImage';
 import { scanGalleryForPrerender } from '../lib/prerenderGallery';
 import type { ScanResult } from '../lib/types';
 
@@ -10,14 +12,24 @@ export const prerender = true;
 
 export const getStaticPaths = (async () => {
   const scans = await scanGalleryForPrerender();
-  return scans.map((result) => ({
-    // The gallery's casing is the canonical URL
-    params: { login: findGalleryProfile(result.user.login)?.login ?? result.user.login },
-    props: { result },
-  }));
+  return Promise.all(
+    scans.map(async (result) => {
+      // The gallery's casing is the canonical URL
+      const login = findGalleryProfile(result.user.login)?.login ?? result.user.login;
+      // Generated preview image, only if it rendered (otherwise the default)
+      const image = await galleryOgImage(login);
+      return {
+        params: { login },
+        props: { result, ogImage: image ? { path: ogImagePath(login), alt: image.alt } : undefined },
+      };
+    }),
+  );
 }) satisfies GetStaticPaths;
 
-const { result } = Astro.props as { result: ScanResult };
+const { result, ogImage } = Astro.props as {
+  result: ScanResult;
+  ogImage?: { path: string; alt: string };
+};
 ---
 
 <ProfileView
@@ -25,4 +37,5 @@ const { result } = Astro.props as { result: ScanResult };
   rawUsername={Astro.params.login!}
   user={result.user}
   initialResult={result}
+  ogImage={ogImage}
 />

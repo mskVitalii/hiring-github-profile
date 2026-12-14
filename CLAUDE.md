@@ -70,6 +70,7 @@ Everything here is derived from scans by `profileFacts()` (`src/lib/profileFacts
 - `/developers` (+ `/ru/developers`): every gallery profile with known-for, main languages, popular projects, and an index by language (`src/lib/developerIndex.ts`); `CollectionPage` JSON-LD
 - `/<login>.md`, `/ru/<login>.md`: the profile as Markdown; `/llms.txt` (llmstxt.org index) and `/llms-full.txt` (all profiles) — `src/lib/profileMarkdown.ts`
 - All of these are prerendered from the same memoized build-time sweep (`scanGalleryForPrerender`); without it (preview/local builds) `/developers` and `llms.txt` list the gallery without scan data and no `.md` pages are emitted
+- Social preview images (`og:image`/`twitter:image`, 1200×630 PNG): `/og/<login>.png` (`src/pages/og/[login].png.ts`) for every prerendered gallery profile and `/og/developers.png`. `ogCardData()` (`src/lib/ogCard.ts`, pure, tested) picks what goes on the card — gallery English name/tagline, top 4 languages with share bars (repo counts on basic scans), most-starred repo, totals; text the font can't draw (CJK, emoji) falls back to the login or is dropped. `src/lib/ogImage.tsx` renders it at build time with satori + `@resvg/resvg-js` (vendored Inter in `src/assets/fonts/`, avatar fetched small and embedded, initials on failure), 4 at a time, in one memoized sweep (`renderGalleryOgImages`) over `scanGalleryForPrerender`. The image is **locale-neutral** (Latin text only): one PNG serves every locale — never put translated text in it. A failed render skips that profile: `[login].astro` passes `ogImage` to `ProfileView` → `Layout` only for images that rendered, otherwise (and on SSR routes) the default `public/og-image.png`. `/og/developers.png` falls back to text only without scans, and to the default image if rendering fails. Only prerendered routes import `ogImage.tsx`, so the native resvg binary stays out of the serverless function
 - `robots.txt` explicitly allows AI crawlers; `ScanResult.scannedAt` (stored scans get it from the store timestamp)
 
 ### URL routing
@@ -99,6 +100,7 @@ Profiles are addressable via path (`/:username`) or query param (`?u=username`).
 | `src/lib/types.ts` | Shared types (`ScanResult`, `RepoInfo`, `Skill`, …) |
 | `src/i18n/`, `src/lib/gallery.i18n.ts` | Locales, paths, plurals, React locale context; Russian gallery texts |
 | `src/lib/profileFacts.ts`, `profileText.ts`, `profileMarkdown.ts`, `developerIndex.ts` | Facts from a scan → summary/FAQ text, Markdown, llms.txt, /developers data |
+| `src/lib/ogCard.ts`, `src/lib/ogImage.tsx`, `src/pages/og/` | Social preview images: card data (pure) and build-time PNG rendering |
 | `src/lib/*.test.ts`, `src/components/App.ssr.test.tsx` | Vitest tests for detection, manifests, markdown, profile cache, SSR + hydration (happy-dom) |
 | `src/pages/api/scan.ts` | Server-side scan proxy (requires OAuth cookie) |
 | `src/pages/api/auth/*` | OAuth login / callback / session / logout |
