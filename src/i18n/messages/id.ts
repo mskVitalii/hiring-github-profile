@@ -26,6 +26,7 @@ export default {
       privacy: 'Kebijakan Privasi',
       cookies: 'Kelola Cookie',
       developers: 'Developer terkenal',
+      languages: 'Bahasa pemrograman',
       language: 'Bahasa',
       consent:
         'Saya menggunakan Google Analytics untuk memahami cara produk ini digunakan dan meningkatkan scanner. Baca',
@@ -110,6 +111,7 @@ export default {
       title: 'Judul',
       noTitle: 'Tanpa judul',
       showIntro: 'Nama & bio',
+      showCard: 'Gambar kartu stack',
       showFooter: 'Kredit di footer',
       badges: 'Badge keahlian',
       show: 'Tampilkan',
@@ -199,6 +201,21 @@ export default {
       source: 'Sumber: repositori GitHub publik.',
       sourceDate: 'Sumber: repositori GitHub publik, dipindai pada {date}.',
       stars: { other: '{n} bintang' },
+      languagePages: 'Programmer terkenal yang menulis',
+    },
+    stackCard: {
+      heading: 'Kartu stack untuk README apa pun',
+      intro: 'Gambar live berisi tech stack Anda yang menautkan kembali ke profil Anda di sini. Diperbarui setiap hari dari data publik GitHub.',
+      theme: 'Tema',
+      themes: {
+        dark: 'Gelap',
+        light: 'Terang',
+        auto: 'Ikuti sistem',
+      },
+      htmlHint: 'Versi HTML otomatis beralih antara kartu terang dan gelap sesuai tema GitHub pembaca.',
+      copy: 'Salin',
+      copied: '✓ Tersalin!',
+      previewAlt: 'Kartu tech stack {login}',
     },
     gallery: {
       heading: 'Jelajahi developer terkenal',
@@ -366,6 +383,7 @@ export default {
       },
       byLanguage: 'Developer terkenal berdasarkan bahasa pemrograman',
       langLead: 'Menggunakan {language}:',
+      langHeading: 'Programmer {language} terkenal',
       developer: 'Developer',
       knownFor: 'Dikenal sebagai',
       langs: 'Bahasa utama',
@@ -373,6 +391,41 @@ export default {
       updated: 'Data GitHub per {date}.',
       method:
         'Cara kerjanya: bahasa diambil dari statistik bahasa GitHub (porsi kode), teknologi dari manifest dependensi dan file repositori, dan proyek diurutkan berdasarkan jumlah bintang.',
+    },
+    languages: {
+      pageTitle: 'Programmer {language} terkenal dan proyek mereka, dari GitHub',
+      heading: 'Programmer {language} terkenal',
+      description: {
+        other: '{n} programmer ternama yang menulis {language}, di antaranya {names}: dikenal karena apa, seberapa besar porsi {language} dalam kode mereka, dan proyek {language} paling populer, berdasarkan data publik GitHub.',
+      },
+      summary: 'Menurut data publik GitHub, programmer paling terkenal yang menulis {language} antara lain {names}.',
+      intro: {
+        other: '{n} developer terkenal memiliki {language} di antara tiga bahasa pemrograman utama mereka di GitHub. Urutannya berdasarkan porsi {language} dalam kode repositori publik mereka.',
+      },
+      share: '{share}% kode dalam {language}',
+      shareRepos: {
+        other: '{language} di {n} repositori',
+      },
+      reposIn: 'Proyek {language} populer',
+      knownFor: 'Dikenal sebagai',
+      related: 'Bahasa terkait',
+      relatedLead: 'Programmer terkenal yang menulis {language} juga menulis:',
+      asOf: 'Data GitHub per {date}.',
+      method: 'Cara kerjanya: bahasa dan porsinya dalam kode diambil dari statistik bahasa GitHub untuk repositori publik setiap developer; proyek diurutkan berdasarkan jumlah bintang.',
+      profileLink: 'Profil lengkap',
+      allLanguages: 'Semua bahasa pemrograman',
+      indexTitle: 'Programmer terkenal berdasarkan bahasa pemrograman, dari GitHub',
+      indexHeading: 'Programmer terkenal berdasarkan bahasa pemrograman',
+      indexDescription: {
+        other: 'Programmer terkenal mana yang menulis Rust, Go, C, Python, atau TypeScript? {n} bahasa pemrograman beserta developer ternama yang menggunakannya, berdasarkan data publik GitHub.',
+      },
+      indexIntro: 'Setiap bahasa menampilkan developer terkenal yang menjadikannya salah satu dari tiga bahasa utama mereka di GitHub, diurutkan berdasarkan porsinya dalam kode mereka.',
+      developerCount: {
+        other: '{n} developer',
+      },
+      indexEmpty: 'Halaman bahasa dibuat dari hasil pemindaian GitHub saat build dan tidak tersedia di build ini. Silakan lihat daftar developer terkenal.',
+      developers: 'Developer terkenal',
+      languages: 'Bahasa pemrograman',
     },
     markdown: {
       links: 'Tautan',

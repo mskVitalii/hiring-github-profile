@@ -26,6 +26,7 @@ export default {
       privacy: 'Dasar Privasi',
       cookies: 'Urus Kuki',
       developers: 'Pembangun terkenal',
+      languages: 'Bahasa pengaturcaraan',
       language: 'Bahasa',
       consent:
         'Saya menggunakan Google Analytics untuk memahami cara produk ini digunakan dan menambah baik pengimbas ini. Baca',
@@ -110,6 +111,7 @@ export default {
       title: 'Tajuk',
       noTitle: 'Tiada tajuk',
       showIntro: 'Nama & bio',
+      showCard: 'Imej kad stack',
       showFooter: 'Kredit di pengaki',
       badges: 'Lencana kemahiran',
       show: 'Tunjukkan',
@@ -199,6 +201,21 @@ export default {
       source: 'Sumber: repositori GitHub awam.',
       sourceDate: 'Sumber: repositori GitHub awam, diimbas pada {date}.',
       stars: { other: '{n} bintang' },
+      languagePages: 'Pengaturcara terkenal yang menulis',
+    },
+    stackCard: {
+      heading: 'Kad stack untuk mana-mana README',
+      intro: 'Imej langsung tech stack anda yang memaut kembali ke profil anda di sini. Dikemas kini setiap hari daripada data awam GitHub.',
+      theme: 'Tema',
+      themes: {
+        dark: 'Gelap',
+        light: 'Cerah',
+        auto: 'Ikut sistem',
+      },
+      htmlHint: 'Versi HTML bertukar sendiri antara kad cerah dan gelap mengikut tema GitHub pembaca.',
+      copy: 'Salin',
+      copied: '✓ Disalin!',
+      previewAlt: 'Kad tech stack {login}',
     },
     gallery: {
       heading: 'Terokai pembangun terkenal',
@@ -366,6 +383,7 @@ export default {
       },
       byLanguage: 'Pembangun terkenal mengikut bahasa pengaturcaraan',
       langLead: 'Menggunakan {language}:',
+      langHeading: 'Pengaturcara {language} terkenal',
       developer: 'Pembangun',
       knownFor: 'Terkenal dengan',
       langs: 'Bahasa utama',
@@ -373,6 +391,41 @@ export default {
       updated: 'Data GitHub setakat {date}.',
       method:
         'Cara ia berfungsi: bahasa diambil daripada statistik bahasa GitHub (bahagian kod), teknologi daripada manifes kebergantungan dan fail repositori, manakala projek disusun mengikut bilangan bintang.',
+    },
+    languages: {
+      pageTitle: 'Pengaturcara {language} terkenal dan projek mereka, daripada GitHub',
+      heading: 'Pengaturcara {language} terkenal',
+      description: {
+        other: '{n} pengaturcara terkenal yang menulis {language}, termasuk {names}: sebab mereka terkenal, bahagian {language} dalam kod mereka dan projek {language} paling popular, berdasarkan data awam GitHub.',
+      },
+      summary: 'Menurut data awam GitHub, antara pengaturcara paling terkenal yang menulis {language} ialah {names}.',
+      intro: {
+        other: '{n} pembangun terkenal mempunyai {language} dalam tiga bahasa pengaturcaraan utama mereka di GitHub. Mereka disusun mengikut bahagian {language} dalam kod repositori awam mereka.',
+      },
+      share: '{share}% kod dalam {language}',
+      shareRepos: {
+        other: '{language} dalam {n} repositori',
+      },
+      reposIn: 'Projek {language} popular',
+      knownFor: 'Terkenal dengan',
+      related: 'Bahasa berkaitan',
+      relatedLead: 'Pengaturcara terkenal yang menulis {language} turut menulis:',
+      asOf: 'Data GitHub setakat {date}.',
+      method: 'Cara ia berfungsi: bahasa dan bahagiannya dalam kod diambil daripada statistik bahasa GitHub bagi repositori awam setiap pembangun; projek disusun mengikut bilangan bintang.',
+      profileLink: 'Profil penuh',
+      allLanguages: 'Semua bahasa pengaturcaraan',
+      indexTitle: 'Pengaturcara terkenal mengikut bahasa pengaturcaraan, daripada GitHub',
+      indexHeading: 'Pengaturcara terkenal mengikut bahasa pengaturcaraan',
+      indexDescription: {
+        other: 'Pengaturcara terkenal manakah yang menulis Rust, Go, C, Python atau TypeScript? {n} bahasa pengaturcaraan bersama pembangun terkenal yang menggunakannya, berdasarkan data awam GitHub.',
+      },
+      indexIntro: 'Setiap bahasa menyenaraikan pembangun terkenal yang menjadikannya salah satu daripada tiga bahasa utama mereka di GitHub, disusun mengikut bahagiannya dalam kod mereka.',
+      developerCount: {
+        other: '{n} pembangun',
+      },
+      indexEmpty: 'Halaman bahasa dijana daripada imbasan GitHub semasa binaan dan tidak tersedia dalam binaan ini. Sila lihat senarai pembangun terkenal.',
+      developers: 'Pembangun terkenal',
+      languages: 'Bahasa pengaturcaraan',
     },
     markdown: {
       links: 'Pautan',
