@@ -39,7 +39,9 @@ GitHub API responses and parsed manifests are cached in `localStorage` for 1 hou
 
 Profiles listed in `src/lib/gallery.ts` are scanned on the server by `getProfileScan()` (`src/lib/profileCache.ts`, top 100 repos, deep mode when `GITHUB_TOKEN` is set) and cached with `Cache-Control: s-maxage=86400, stale-while-revalidate=604800` (fresh for a day, served stale up to a week while revalidating), plus an in-memory cache per instance.
 
-- `/:username` for a gallery login server-renders the finished result (`<App initialResult>`), with SEO title/description from top skills and `ProfilePage` JSON-LD
+- Server scans use reduced deep limits (30 language / 20 tree repos) so a cold CDN doesn't burn the token quota. A rejected or rate-limited token falls back to an unauthenticated scan; a failed scan falls back to the instance's last good result. Partial scans (warnings) get `PARTIAL_CACHE_CONTROL` (5 min); errors map to 404 / 503 (rate limit) / 502
+- `/:username` for a gallery login server-renders the finished result (`<App initialResult>`), with SEO title/description from top skills and `ProfilePage` JSON-LD. `UserCard`/`ProfileEditor` use `preloadableLazy` (preloaded on the server) so the SSR shell contains the result, not the Suspense fallback; `usePersistentState` applies `localStorage` after hydration to avoid mismatches. `App.ssr.test.tsx` guards both
+- Gallery cards and searches for gallery logins are full navigations to the SSR page (hover prefetch via `data-astro-prefetch`); if `/api/profile` fails on the client, `App` falls back to a browser scan
 - `/api/profile/:login` returns the same JSON for in-app navigation; non-gallery logins get 404 so the server token can't be spent on arbitrary users
 - Gallery URLs are added to the sitemap in `astro.config.mjs`
 - YouTube subscriber counts in `gallery.ts` are a manual snapshot (date in the comment)
@@ -79,7 +81,7 @@ Profiles are addressable via path (`/:username`) or query param (`?u=username`).
 | `src/lib/markdown.ts` | `generateMarkdown()`, `visibleCategories()`, `skillLabel()` |
 | `src/lib/settings.ts` | `MarkdownSettings`, `ProfileSelection` and defaults |
 | `src/lib/types.ts` | Shared types (`ScanResult`, `RepoInfo`, `Skill`, …) |
-| `src/lib/*.test.ts` | Vitest tests for detection, manifests and markdown |
+| `src/lib/*.test.ts`, `src/components/App.ssr.test.tsx` | Vitest tests for detection, manifests, markdown, profile cache, SSR + hydration (happy-dom) |
 | `src/pages/api/scan.ts` | Server-side scan proxy (requires OAuth cookie) |
 | `src/pages/api/auth/*` | OAuth login / callback / session / logout |
 

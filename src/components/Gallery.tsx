@@ -1,11 +1,7 @@
 import { GALLERY, galleryAvatar } from '../lib/gallery';
 
-interface Props {
-  onSelect: (login: string) => void;
-  disabled?: boolean;
-}
-
-export default function Gallery({ onSelect, disabled = false }: Props) {
+/** Curated profiles; each card links to its server-rendered, CDN-cached page */
+export default function Gallery() {
   const base = (typeof window !== 'undefined' && window.__BASE_URL__) || '/';
 
   return (
@@ -40,15 +36,8 @@ export default function Gallery({ onSelect, disabled = false }: Props) {
               >
                 <a
                   href={`${base}${p.login}`.replace(/\/+/g, '/')}
-                  onClick={(e) => {
-                    // Keep modifier-clicks as normal links (new tab)
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
-                      return;
-                    }
-                    e.preventDefault();
-                    if (!disabled) onSelect(p.login);
-                  }}
-                  aria-disabled={disabled}
+                  // Fetch the cached page on hover so the click feels instant
+                  data-astro-prefetch='hover'
                   className='flex flex-1 items-center gap-3 p-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70'
                 >
                   <img

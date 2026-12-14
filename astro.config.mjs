@@ -38,6 +38,8 @@ export default defineConfig({
   base: '/',
   output: 'server',
   adapter: vercel(),
+  // Opt-in per link (data-astro-prefetch): gallery cards prefetch on hover
+  prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
 
   integrations: [
     react(),

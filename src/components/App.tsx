@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { trackAnalyticsEvent } from '../lib/analytics';
 import {
   EMPTY_OAUTH_SESSION,
@@ -14,8 +14,15 @@ import Gallery from './Gallery';
 import ProgressBar from './ProgressBar';
 import SearchBar from './SearchBar';
 
-const UserCard = lazy(() => import('./UserCard'));
-const ProfileEditor = lazy(() => import('./ProfileEditor'));
+import { preloadableLazy } from './preloadableLazy';
+
+// Split out of the landing page bundle, but rendered inline on the server
+const UserCard = preloadableLazy(() => import('./UserCard'));
+const ProfileEditor = preloadableLazy(() => import('./ProfileEditor'));
+/** Load the result views; on the server, before any request renders */
+export const preloadResultViews = () =>
+  Promise.all([UserCard.preload(), ProfileEditor.preload()]);
+if (import.meta.env.SSR) void preloadResultViews();
 
 type AnalyticsConsent = 'granted' | 'denied' | null;
 
@@ -60,14 +67,16 @@ function sendVercelPageView(path: string): void {
   });
 }
 
+function profilePath(username: string): string {
+  const base = window.__BASE_URL__ || '/';
+  return `${base}${encodeURIComponent(username.trim())}`.replace(/\/+/g, '/');
+}
+
 function setCanonicalProfilePath(username: string): void {
   if (typeof window === 'undefined') return;
+  if (!username.trim()) return;
 
-  const clean = encodeURIComponent(username.trim());
-  if (!clean) return;
-
-  const base = window.__BASE_URL__ || '/';
-  const targetPath = `${base}${clean}`.replace(/\/+/g, '/');
+  const targetPath = profilePath(username);
   const currentPath = window.location.pathname;
 
   if (currentPath === targetPath && !window.location.search) return;
@@ -255,15 +264,27 @@ export default function App({ initialResult = null }: AppProps) {
   }, [token]);
 
   const handleSearch = useCallback(
-    async (input: string) => {
+    async (input: string, trigger: 'navigate' | 'auto' = 'navigate') => {
       const username = parseUsername(input);
       if (!username) return;
+
+      // Curated profiles have a server-rendered, CDN-cached page: open it
+      // instead of fetching JSON, so the URL, title and markup are the real
+      // SSR page (crawlable, instant on repeat visits)
+      if (
+        isGalleryLogin(username) &&
+        trigger === 'navigate' &&
+        getInitialUsernameFromLocation().toLowerCase() !== username.toLowerCase()
+      ) {
+        window.location.assign(profilePath(username));
+        return;
+      }
 
       trackAnalyticsEvent('scan_started', {
         has_token: hasToken,
         include_archived: includeArchived,
         token_source: tokenSource,
-        trigger: 'search',
+        trigger: trigger === 'auto' ? 'auto' : 'search',
       });
 
       setIsLoading(true);
@@ -274,10 +295,15 @@ export default function App({ initialResult = null }: AppProps) {
       try {
         let scanResult: ScanResult;
 
-        if (isGalleryLogin(username)) {
-          // Curated profiles are pre-scanned and cached on the CDN
-          setProgress({ phase: 'repos' });
-          scanResult = await fetchGalleryScan(username);
+        const galleryScan = isGalleryLogin(username)
+          ? // Curated profiles are pre-scanned and cached on the CDN; if that
+            // fails (server quota spent), scan from the browser below instead
+            (setProgress({ phase: 'repos' }),
+            await fetchGalleryScan(username).catch(() => null))
+          : null;
+
+        if (galleryScan) {
+          scanResult = galleryScan;
         } else if (token) {
           const { scanUser } = await import('../lib/github');
           scanResult = await scanUser(username, token, setProgress, {
@@ -326,7 +352,7 @@ export default function App({ initialResult = null }: AppProps) {
   useEffect(() => {
     if (!isHydrated || !initialUsername || hasAutoScanned) return;
     setHasAutoScanned(true);
-    void handleSearch(initialUsername);
+    void handleSearch(initialUsername, 'auto');
   }, [handleSearch, hasAutoScanned, initialUsername, isHydrated]);
 
   const handleRecommendApp = useCallback(async () => {
@@ -460,18 +486,8 @@ export default function App({ initialResult = null }: AppProps) {
         </section>
       )}
 
-      {!isLoading && (
-        <Gallery
-          disabled={isLoading}
-          onSelect={(login) => {
-            // Mark as scanned first, or the auto-scan effect fires a second scan
-            setHasAutoScanned(true);
-            setInitialUsername(login);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            void handleSearch(login);
-          }}
-        />
-      )}
+      {/* Plain links to the server-rendered profile pages */}
+      {!isLoading && <Gallery />}
 
       {/* Footer */}
       <footer className='mt-auto py-6 text-center text-sm text-gh-text/85 space-y-1'>

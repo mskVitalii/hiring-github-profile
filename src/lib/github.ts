@@ -90,6 +90,22 @@ async function mapLimit<T, R>(
 }
 
 export class RateLimitError extends Error {}
+/** The token was rejected (expired, revoked or malformed) */
+export class BadTokenError extends Error {}
+export class NotFoundError extends Error {}
+
+const IS_SERVER = typeof window === 'undefined';
+/** Server-side requests must not hang a serverless function */
+const SERVER_TIMEOUT_MS = 10_000;
+
+function requestInit(headers: Record<string, string>): RequestInit {
+  if (!IS_SERVER) return { headers };
+  return {
+    // GitHub rejects API requests without a User-Agent; browsers send their own
+    headers: { ...headers, 'User-Agent': 'hiring-github-profile' },
+    signal: AbortSignal.timeout(SERVER_TIMEOUT_MS),
+  };
+}
 
 async function ghFetch<T>(path: string, token?: string): Promise<T> {
   const headers: Record<string, string> = {
@@ -98,7 +114,7 @@ async function ghFetch<T>(path: string, token?: string): Promise<T> {
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const res = await fetch(`${API_BASE}${path}`, { headers });
+  const res = await fetch(`${API_BASE}${path}`, requestInit(headers));
 
   if (
     (res.status === 403 || res.status === 429) &&
@@ -110,8 +126,17 @@ async function ghFetch<T>(path: string, token?: string): Promise<T> {
       `GitHub API rate limit exceeded. Resets in ~${waitMin} minutes.`,
     );
   }
+  // Secondary (abuse) limits come as 403/429 with retry-after, quota left
+  if ((res.status === 403 || res.status === 429) && res.headers.has('retry-after')) {
+    throw new RateLimitError(
+      'GitHub API secondary rate limit hit. Try again in a minute.',
+    );
+  }
+  if (res.status === 401 && token) {
+    throw new BadTokenError('GitHub token was rejected (expired or revoked).');
+  }
   if (res.status === 404) {
-    throw new Error('User not found. Check the username and try again.');
+    throw new NotFoundError('User not found. Check the username and try again.');
   }
   if (!res.ok) {
     throw new Error(`GitHub API error: ${res.status} ${res.statusText}`);
@@ -128,6 +153,7 @@ async function rawFetch(
   try {
     const res = await fetch(
       `${RAW_BASE}/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/HEAD/${encoded}`,
+      requestInit({}),
     );
     return res.ok ? await res.text() : null;
   } catch {
@@ -247,6 +273,9 @@ export async function scanUser(
     includeArchived?: boolean;
     /** Keep only the top-ranked repos in the result (keeps cached payloads small) */
     maxRepos?: number;
+    /** Deep mode: repos that get a language breakdown / a file tree */
+    languageLimit?: number;
+    treeLimit?: number;
   },
 ): Promise<ScanResult> {
   const includeArchived = options?.includeArchived ?? true;
@@ -283,7 +312,7 @@ export async function scanUser(
   };
 
   if (token) {
-    const langRepos = repos.slice(0, DEEP_LANGUAGE_LIMIT);
+    const langRepos = repos.slice(0, options?.languageLimit ?? DEEP_LANGUAGE_LIMIT);
     let done = 0;
     await mapLimit(langRepos, API_CONCURRENCY, async (repo) => {
       const langs = await guarded(
@@ -294,7 +323,7 @@ export async function scanUser(
       onProgress?.({ phase: 'languages', current: ++done, total: langRepos.length });
     });
 
-    const treeRepos = repos.slice(0, DEEP_TREE_LIMIT);
+    const treeRepos = repos.slice(0, options?.treeLimit ?? DEEP_TREE_LIMIT);
     done = 0;
     await mapLimit(treeRepos, API_CONCURRENCY, async (repo) => {
       const paths = await guarded(

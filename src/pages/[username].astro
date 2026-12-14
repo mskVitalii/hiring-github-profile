@@ -5,7 +5,7 @@ import { findGalleryProfile } from '../lib/gallery';
 import {
   getProfileScan,
   isGalleryLogin,
-  PROFILE_CACHE_CONTROL,
+  profileCacheControl,
 } from '../lib/profileCache';
 import type { GitHubUser, ScanResult } from '../lib/types';
 
@@ -22,9 +22,13 @@ if (!isValidUsername) {
   try {
     initialResult = await getProfileScan(rawUsername);
     user = initialResult.user;
-    Astro.response.headers.set('Cache-Control', PROFILE_CACHE_CONTROL);
+    Astro.response.headers.set('Cache-Control', profileCacheControl(initialResult));
   } catch {
-    // Fall back to a client-side scan with default metadata
+    // Fall back to a client-side scan with default metadata; retry soon
+    Astro.response.headers.set(
+      'Cache-Control',
+      'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
+    );
   }
 } else {
   try {
@@ -35,6 +39,8 @@ if (!isValidUsername) {
         'User-Agent': 'hiring-github-profile',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
+      // SEO metadata only: never hold the page hostage to a slow API
+      signal: AbortSignal.timeout(3000),
     });
 
     if (response.ok) {

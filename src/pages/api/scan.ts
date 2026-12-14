@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { OAUTH_TOKEN_COOKIE } from '../../lib/auth';
 import { scanUser } from '../../lib/github';
+import { scanErrorStatus } from '../../lib/profileCache';
 
 export const prerender = false;
 
@@ -44,8 +45,8 @@ export const GET: APIRoute = async ({ url, cookies }) => {
         : 'GitHub scan failed unexpectedly';
 
     return new Response(JSON.stringify({ error: message }), {
-      status: 502,
-      headers: { 'Content-Type': 'application/json' },
+      status: scanErrorStatus(error),
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
     });
   }
 };

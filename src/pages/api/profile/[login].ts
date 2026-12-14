@@ -2,7 +2,8 @@ import type { APIRoute } from 'astro';
 import {
   getProfileScan,
   isGalleryLogin,
-  PROFILE_CACHE_CONTROL,
+  profileCacheControl,
+  scanErrorStatus,
 } from '../../../lib/profileCache';
 
 export const prerender = false;
@@ -24,15 +25,20 @@ export const GET: APIRoute = async ({ params }) => {
     return new Response(JSON.stringify(result), {
       headers: {
         'Content-Type': 'application/json',
-        'Cache-Control': PROFILE_CACHE_CONTROL,
+        'Cache-Control': profileCacheControl(result),
       },
     });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'GitHub scan failed unexpectedly';
+    const status = scanErrorStatus(error);
     return new Response(JSON.stringify({ error: message }), {
-      status: 502,
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+      status,
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store',
+        ...(status === 503 ? { 'Retry-After': '300' } : {}),
+      },
     });
   }
 };
