@@ -1,5 +1,31 @@
 import { useState } from 'react';
+import { useStrings, type Dictionary } from '../i18n/react';
 import { trackAnalyticsEvent } from '../lib/analytics';
+
+interface Strings {
+  connected: string;
+  disconnect: string;
+  disconnecting: string;
+  checking: string;
+  login: string;
+}
+
+const STRINGS = {
+  en: {
+    connected: 'connected',
+    disconnect: 'Disconnect',
+    disconnecting: 'Disconnecting…',
+    checking: 'Checking GitHub…',
+    login: '🐙 Get user & token from GitHub',
+  },
+  ru: {
+    connected: 'подключён',
+    disconnect: 'Отключить',
+    disconnecting: 'Отключение…',
+    checking: 'Проверяем GitHub…',
+    login: '🐙 Войти через GitHub',
+  },
+} satisfies Dictionary<Strings>;
 
 interface Props {
   authenticated: boolean;
@@ -14,6 +40,7 @@ export default function GitHubLoginButton({
   login,
   onLogout,
 }: Props) {
+  const s = useStrings(STRINGS);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleLoginClick = () => {
@@ -39,7 +66,7 @@ export default function GitHubLoginButton({
     return (
       <div className='flex flex-wrap items-center gap-2'>
         <span className='inline-flex min-h-11 items-center rounded-lg border border-gh-border bg-gh-bg-secondary px-3 text-sm font-medium text-gh-text'>
-          GitHub {login ? `@${login}` : 'connected'}
+          GitHub {login ? `@${login}` : s.connected}
         </span>
         <button
           type='button'
@@ -47,7 +74,7 @@ export default function GitHubLoginButton({
           disabled={isSubmitting || isLoading}
           className='min-h-11 rounded-lg border border-gh-border bg-gh-bg-secondary px-4 text-sm font-medium text-gh-text transition-colors hover:border-gh-red hover:text-gh-red disabled:cursor-not-allowed disabled:opacity-50'
         >
-          {isSubmitting ? 'Disconnecting…' : 'Disconnect'}
+          {isSubmitting ? s.disconnecting : s.disconnect}
         </button>
       </div>
     );
@@ -64,7 +91,7 @@ export default function GitHubLoginButton({
       }`}
       aria-disabled={isLoading}
     >
-      {isLoading ? 'Checking GitHub…' : '🐙 Get user & token from GitHub'}
+      {isLoading ? s.checking : s.login}
     </a>
   );
 }

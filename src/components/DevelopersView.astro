@@ -1,0 +1,163 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { LOCALE_TAGS, formatNumber, localePath, type Locale } from '../i18n';
+import { byLanguage, developerGroups } from '../lib/developerIndex';
+import { formatDay } from '../lib/profileText';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const ru = locale === 'ru';
+const site = Astro.site!;
+const groups = await developerGroups(locale);
+const languages = byLanguage(groups);
+const all = groups.flatMap((g) => g.developers);
+const scannedAt = all
+  .map((d) => d.facts?.scannedAt)
+  .filter(Boolean)
+  .sort()
+  .at(-1);
+
+const t = ru
+  ? {
+      title: 'Известные программисты и их стек технологий по GitHub',
+      h1: 'Известные программисты и их стек технологий',
+      intro: `${all.length} известных разработчиков — создатели языков и фреймворков, авторы open source, исследователи ИИ и преподаватели. Языки, технологии и популярные проекты каждого определены по публичным репозиториям GitHub.`,
+      description: `Список из ${all.length} известных программистов: создатели Linux, Python, Ruby, Vue, Svelte и других. Какие языки и технологии они используют и какие проекты сделали — по данным GitHub.`,
+      byLanguage: 'Известные разработчики по языкам программирования',
+      langLead: (lang: string) => `Пишут на ${lang}:`,
+      knownFor: 'Чем известен',
+      langs: 'Основные языки',
+      projects: 'Популярные проекты',
+      updated: (d: string) => `Данные GitHub на ${d}.`,
+      method: 'Как это считается: языки — по статистике GitHub (доля кода), технологии — по манифестам зависимостей и файлам репозиториев, проекты — по количеству звёзд.',
+      stars: 'звёзд',
+    }
+  : {
+      title: 'Famous programmers and their tech stacks, from GitHub',
+      h1: 'Famous programmers and their tech stacks',
+      intro: `${all.length} well-known developers — creators of languages and frameworks, open-source authors, AI researchers and educators. Each one's languages, technologies and most popular projects are derived from their public GitHub repositories.`,
+      description: `A list of ${all.length} famous programmers — the creators of Linux, Python, Ruby, Vue, Svelte and more: which languages and technologies they use and what they built, based on GitHub data.`,
+      byLanguage: 'Famous developers by programming language',
+      langLead: (lang: string) => `Write ${lang}:`,
+      knownFor: 'Known for',
+      langs: 'Main languages',
+      projects: 'Popular projects',
+      updated: (d: string) => `GitHub data as of ${d}.`,
+      method: 'How it works: languages come from GitHub’s language statistics (share of code), technologies from dependency manifests and repository files, projects are ranked by stars.',
+      stars: 'stars',
+    };
+
+const pageUrl = new URL(localePath(locale, '/developers'), site).toString();
+const structuredData = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: t.h1,
+    description: t.description,
+    url: pageUrl,
+    inLanguage: LOCALE_TAGS[locale],
+    ...(scannedAt ? { dateModified: scannedAt } : {}),
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: all.length,
+      itemListElement: all.map((d, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: new URL(localePath(locale, `/${d.profile.login}`), site).toString(),
+        item: {
+          '@type': 'Person',
+          name: d.profile.name,
+          description: d.profile.tagline,
+          sameAs: `https://github.com/${d.profile.login}`,
+          ...(d.facts?.languages.length
+            ? { knowsAbout: d.facts.languages.slice(0, 5).map((l) => l.name) }
+            : {}),
+        },
+      })),
+    },
+  },
+];
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').replace(/^-|-$/g, '');
+---
+
+<Layout locale={locale} path='/developers' title={t.title} description={t.description} structuredData={structuredData}>
+  <main class='min-h-screen px-4 py-10'>
+    <article class='mx-auto max-w-5xl space-y-10'>
+      <header class='space-y-3'>
+        <nav class='text-sm'>
+          <a href={localePath(locale, '/')} class='text-gh-accent hover:underline'>GitHub Skills Scanner</a>
+        </nav>
+        <h1 class='text-3xl font-bold text-gh-text'>{t.h1}</h1>
+        <p class='text-gh-text-secondary max-w-3xl'>{t.intro}</p>
+        {scannedAt && <p class='text-xs text-gh-text-secondary'>{t.updated(formatDay(scannedAt, locale)!)} {t.method}</p>}
+      </header>
+
+      {groups.map((group) => (
+        <section aria-labelledby={`group-${slug(group.title)}`} class='space-y-3'>
+          <h2 id={`group-${slug(group.title)}`} class='text-xl font-semibold text-gh-text'>{group.title}</h2>
+          <div class='overflow-x-auto rounded-lg border border-gh-border'>
+            <table class='w-full text-sm'>
+              <thead class='bg-gh-bg-secondary text-left text-gh-text-secondary'>
+                <tr>
+                  <th scope='col' class='p-2'>{ru ? 'Разработчик' : 'Developer'}</th>
+                  <th scope='col' class='p-2'>{t.knownFor}</th>
+                  <th scope='col' class='p-2'>{t.langs}</th>
+                  <th scope='col' class='p-2'>{t.projects}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {group.developers.map(({ profile, avatar, facts }) => (
+                  <tr class='border-t border-gh-border align-top'>
+                    <th scope='row' class='p-2 text-left font-normal'>
+                      <a href={localePath(locale, `/${profile.login}`)} class='flex items-center gap-2 text-gh-accent hover:underline'>
+                        <img src={avatar} alt='' width='28' height='28' loading='lazy' class='rounded-full' />
+                        <span>{profile.name}</span>
+                      </a>
+                      <span class='text-xs text-gh-text-secondary'>@{profile.login}</span>
+                    </th>
+                    <td class='p-2 text-gh-text-secondary'>{profile.tagline}</td>
+                    <td class='p-2 text-gh-text-secondary'>
+                      {facts?.languages.slice(0, 4).map((l) => l.name).join(', ') || '—'}
+                    </td>
+                    <td class='p-2 text-gh-text-secondary'>
+                      {facts?.topRepos.slice(0, 3).map((r, i) => (
+                        <>
+                          {i > 0 && ', '}
+                          <a href={r.url} rel='noopener' class='hover:underline'>{r.name}</a>
+                          {r.stars > 0 && <span class='text-xs'> ★{formatNumber(locale, r.stars)}</span>}
+                        </>
+                      )) ?? '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+
+      {languages.length > 0 && (
+        <section aria-labelledby='by-language' class='space-y-4'>
+          <h2 id='by-language' class='text-xl font-semibold text-gh-text'>{t.byLanguage}</h2>
+          {languages.map(({ language, developers }) => (
+            <div>
+              <h3 id={`lang-${slug(language)}`} class='font-medium text-gh-text'>{language}</h3>
+              <p class='text-sm text-gh-text-secondary'>
+                {t.langLead(language)}{' '}
+                {developers.map((d, i) => (
+                  <>
+                    {i > 0 && ', '}
+                    <a href={localePath(locale, `/${d.profile.login}`)} class='text-gh-accent hover:underline'>{d.profile.name}</a>
+                  </>
+                ))}
+              </p>
+            </div>
+          ))}
+        </section>
+      )}
+    </article>
+  </main>
+</Layout>

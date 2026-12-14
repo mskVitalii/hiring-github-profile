@@ -1,0 +1,26 @@
+# Gallery profiles, /developers and llms*.txt are prerendered at build time.
+# Rebuild production daily so they stay fresh. Needs the repository secret
+# VERCEL_DEPLOY_HOOK_URL (Vercel → Project → Settings → Git → Deploy Hooks,
+# branch main); without it the job is a no-op.
+name: Rebuild gallery
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  deploy-hook:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Vercel production build
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::VERCEL_DEPLOY_HOOK_URL is not set; skipping"
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "$HOOK"

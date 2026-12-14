@@ -1,6 +1,27 @@
+# Search engines and AI assistants are welcome: profiles here are meant to be
+# read, quoted and linked. Plain-text versions: /llms.txt, /llms-full.txt and
+# /<github-username>.md for every famous developer page.
 User-agent: *
 Allow: /
 # JSON and auth endpoints: nothing to index, and each hit runs a function
+Disallow: /api/
+
+# AI crawlers, explicitly allowed (same rules as above)
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: meta-externalagent
+User-agent: CCBot
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+Allow: /
 Disallow: /api/
 
 Sitemap: https://hiring-github-profile.vercel.app/sitemap-index.xml

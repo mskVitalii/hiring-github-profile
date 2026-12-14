@@ -63,7 +63,9 @@ export async function readStoredScan(login: string): Promise<StoredScan | null> 
     const raw = await command(['GET', KEY_PREFIX + login.toLowerCase()]);
     if (typeof raw !== 'string') return null;
     const entry = JSON.parse(raw) as StoredScan;
-    return entry && typeof entry.at === 'number' && entry.result ? entry : null;
+    if (!entry || typeof entry.at !== 'number' || !entry.result) return null;
+    entry.result.scannedAt ??= new Date(entry.at).toISOString();
+    return entry;
   } catch (error) {
     console.error(`[profile] ${login}: store read failed: ${(error as Error).message}`);
     return null;

@@ -1,8 +1,14 @@
-import { GALLERY, galleryAvatar } from '../lib/gallery';
+import { localePath, type Locale } from '../i18n';
+import { galleryAvatar } from '../lib/gallery';
+import { localizedGallery } from '../lib/gallery.i18n';
 
-/** Curated profiles; each card links to its server-rendered, CDN-cached page */
-export default function Gallery() {
-  const base = (typeof window !== 'undefined' && window.__BASE_URL__) || '/';
+const HEADING: Record<Locale, string> = {
+  en: 'Explore famous developers',
+  ru: 'Стек известных разработчиков',
+};
+
+/** Curated profiles; each card links to its prerendered page */
+export default function Gallery({ locale = 'en' }: { locale?: Locale }) {
 
   return (
     <section
@@ -11,11 +17,11 @@ export default function Gallery() {
     >
       <div className='text-center'>
         <h2 id='gallery-heading' className='text-xl font-semibold text-gh-text'>
-          Explore famous developers
+          {HEADING[locale]}
         </h2>
       </div>
 
-      {GALLERY.map((group) => (
+      {localizedGallery(locale).map((group) => (
         <div key={group.title}>
           <h3
             className={`text-xs font-semibold text-gh-text-secondary uppercase tracking-wide mb-3 ${group.centered ? 'text-center' : ''}`}
@@ -35,7 +41,7 @@ export default function Gallery() {
                 className='flex flex-col rounded-lg border border-gh-border bg-gh-bg-secondary hover:border-gh-accent transition-colors'
               >
                 <a
-                  href={`${base}${p.login}`.replace(/\/+/g, '/')}
+                  href={localePath(locale, `/${p.login}`)}
                   // Fetch the cached page on hover so the click feels instant
                   data-astro-prefetch='hover'
                   className='flex flex-1 items-center gap-3 p-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70'
@@ -65,7 +71,11 @@ export default function Gallery() {
                         target='_blank'
                         rel='noopener noreferrer'
                         className='text-gh-text-secondary hover:text-gh-red'
-                        aria-label={`${p.name} on YouTube, ${p.youtube.subscribers} subscribers`}
+                        aria-label={
+                          locale === 'ru'
+                            ? `${p.name} на YouTube, ${p.youtube.subscribers} подписчиков`
+                            : `${p.name} on YouTube, ${p.youtube.subscribers} subscribers`
+                        }
                       >
                         ▶ YouTube · {p.youtube.subscribers}
                       </a>

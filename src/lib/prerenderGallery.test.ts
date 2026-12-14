@@ -6,7 +6,11 @@ vi.mock('./gallery', () => ({
   GALLERY: [{ title: 't', profiles: [{ login: 'ok' }, { login: 'partial' }, { login: 'broken' }] }],
 }));
 
-const { scanGalleryForPrerender, shouldPrerenderGallery } = await import('./prerenderGallery');
+const load = async () => {
+  vi.resetModules();
+  return import('./prerenderGallery');
+};
+const { shouldPrerenderGallery } = await load();
 
 vi.spyOn(console, 'log').mockImplementation(() => {});
 
@@ -32,12 +36,14 @@ describe('prerendered gallery', () => {
       if (login === 'broken') throw new Error('403');
       return { user: { login }, warnings: login === 'partial' ? ['limit'] : [] };
     });
+    const { scanGalleryForPrerender } = await load();
     const scans = await scanGalleryForPrerender();
     expect(scans.map((s) => s.user.login)).toEqual(['ok']);
   });
 
   it('scans nothing when disabled', async () => {
     vi.stubEnv('PRERENDER_GALLERY', 'false');
+    const { scanGalleryForPrerender } = await load();
     await expect(scanGalleryForPrerender()).resolves.toEqual([]);
     expect(getProfileScan).not.toHaveBeenCalled();
   });

@@ -92,6 +92,8 @@ export interface ScanResult {
   deepScannedRepos: number;
   mode: 'basic' | 'deep';
   warnings: string[];
+  /** When the scan finished (ISO 8601); absent in scans cached before it existed */
+  scannedAt?: string;
 }
 
 export interface ApiErrorResponse {

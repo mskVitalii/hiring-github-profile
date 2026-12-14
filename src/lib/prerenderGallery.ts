@@ -23,8 +23,21 @@ export function shouldPrerenderGallery(): boolean {
  * or partial scan is left out: that profile falls through to the SSR route,
  * which retries, instead of baking a broken page in until the next build.
  */
-export async function scanGalleryForPrerender(): Promise<ScanResult[]> {
-  if (!shouldPrerenderGallery()) return [];
+// One sweep per build, shared by every page that lists the gallery
+let sweep: Promise<ScanResult[]> | undefined;
+
+export function scanGalleryForPrerender(): Promise<ScanResult[]> {
+  if (!shouldPrerenderGallery()) return Promise.resolve([]);
+  return (sweep ??= sweepGallery());
+}
+
+/** The prerendered scan of one gallery profile, if it made it */
+export async function prerenderedScan(login: string): Promise<ScanResult | undefined> {
+  const key = login.toLowerCase();
+  return (await scanGalleryForPrerender()).find((s) => s.user.login.toLowerCase() === key);
+}
+
+async function sweepGallery(): Promise<ScanResult[]> {
 
   const logins = GALLERY.flatMap((group) => group.profiles.map((p) => p.login));
   const scans: ScanResult[] = [];
@@ -44,6 +57,9 @@ export async function scanGalleryForPrerender(): Promise<ScanResult[]> {
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  // Keep gallery order (workers finish out of order)
+  const order = new Map(logins.map((l, i) => [l.toLowerCase(), i]));
+  scans.sort((a, b) => order.get(a.user.login.toLowerCase())! - order.get(b.user.login.toLowerCase())!);
 
   console.log(
     `[gallery] prerendering ${scans.length}/${logins.length} profiles` +

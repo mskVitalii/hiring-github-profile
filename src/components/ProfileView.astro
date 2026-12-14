@@ -1,49 +1,97 @@
 ---
 import App from './App';
 import Layout from '../layouts/Layout.astro';
+import { LOCALE_TAGS, localePath, type Locale } from '../i18n';
 import { findGalleryProfile } from '../lib/gallery';
+import { localizeProfile } from '../lib/gallery.i18n';
+import { profileFacts } from '../lib/profileFacts';
+import { profileFaq, summaryParagraphs } from '../lib/profileText';
 import type { GitHubUser, ScanResult } from '../lib/types';
 
-/** A profile page: shared by the prerendered gallery route and the SSR route */
+/** A profile page: shared by the prerendered gallery routes and the SSR routes */
 interface Props {
+  locale: Locale;
   rawUsername: string;
   user: Pick<GitHubUser, 'login' | 'name' | 'bio' | 'avatar_url' | 'html_url'> | null;
   initialResult: ScanResult | null;
 }
 
-const { rawUsername, user, initialResult } = Astro.props;
+const { locale, rawUsername, user, initialResult } = Astro.props;
+const ru = locale === 'ru';
+const site = Astro.site!;
+const gallery = findGalleryProfile(rawUsername);
+const localGallery = gallery ? localizeProfile(gallery, locale) : undefined;
+const facts = initialResult ? profileFacts(initialResult) : null;
 
-const displayName = user?.name?.trim() || user?.login || rawUsername;
+const displayName = localGallery?.name || user?.name?.trim() || user?.login || rawUsername;
 const topSkills = (initialResult?.categories ?? [])
   .flatMap((c) => c.skills.slice(0, c.id === 'languages' ? 4 : 2))
   .slice(0, 8)
   .map((s) => s.name);
+
 const title = topSkills.length
-  ? `${displayName} tech stack: ${topSkills.slice(0, 3).join(', ')} | GitHub Skills Scanner`
-  : `${displayName} - GitHub Skills Scanner`;
+  ? ru
+    ? `${displayName}: стек технологий — ${topSkills.slice(0, 3).join(', ')} | GitHub Skills Scanner`
+    : `${displayName} tech stack: ${topSkills.slice(0, 3).join(', ')} | GitHub Skills Scanner`
+  : `${displayName} — GitHub Skills Scanner`;
 
-const intro = user?.bio?.trim() ? `${displayName}: ${user.bio.trim()}.` : `${displayName} on GitHub.`;
-const description = topSkills.length
-  ? `${intro} Skills detected from ${initialResult!.totalRepos} public repositories: ${topSkills.join(', ')}. Generate a recruiter-ready README.`
-  : `Open ${displayName} in Hiring GitHub Profile to scan public repositories and generate a recruiter-ready skills summary. Analyze languages, frameworks, and tooling from public repositories.`;
+// The summary's first sentences read well as a meta description
+const summary = facts ? summaryParagraphs(facts, locale).join(' ') : '';
+const description = summary
+  ? summary.length > 300
+    ? `${summary.slice(0, 297).replace(/\s+\S*$/, '')}…`
+    : summary
+  : ru
+    ? `Откройте профиль ${displayName} в Hiring GitHub Profile: сканирование публичных репозиториев, языки, фреймворки и инструменты, README для рекрутеров.`
+    : `Open ${displayName} in Hiring GitHub Profile to scan public repositories and generate a recruiter-ready skills summary. Analyze languages, frameworks, and tooling from public repositories.`;
 
-const gallery = findGalleryProfile(rawUsername);
+const pagePath = `/${user?.login ?? rawUsername}`;
+const pageUrl = new URL(localePath(locale, pagePath), site).toString();
+const faq = facts ? profileFaq(facts, locale) : [];
+
 const profileData = user
   ? {
       '@context': 'https://schema.org',
       '@type': 'ProfilePage',
       name: title,
-      url: new URL(Astro.url.pathname, Astro.site).toString(),
+      url: pageUrl,
+      inLanguage: LOCALE_TAGS[locale],
+      ...(facts?.scannedAt ? { dateModified: facts.scannedAt } : {}),
+      isBasedOn: user.html_url,
       mainEntity: {
         '@type': 'Person',
         name: displayName,
-        alternateName: user.login,
-        description: user.bio ?? gallery?.tagline,
+        alternateName: [user.name?.trim(), user.login].filter((n) => n && n !== displayName),
+        description: localGallery?.tagline ?? user.bio ?? undefined,
         image: user.avatar_url,
         url: user.html_url,
+        identifier: `github:${user.login}`,
         sameAs: [user.html_url, gallery?.youtube?.url, gallery?.link?.url].filter(Boolean),
         ...(topSkills.length ? { knowsAbout: topSkills } : {}),
+        ...(facts?.topRepos.length
+          ? {
+              subjectOf: facts.topRepos.slice(0, 5).map((r) => ({
+                '@type': 'SoftwareSourceCode',
+                name: r.name,
+                codeRepository: r.url,
+                ...(r.description ? { description: r.description } : {}),
+              })),
+            }
+          : {}),
       },
+    }
+  : undefined;
+
+const faqData = faq.length
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      inLanguage: LOCALE_TAGS[locale],
+      mainEntity: faq.map((entry) => ({
+        '@type': 'Question',
+        name: entry.question,
+        acceptedAnswer: { '@type': 'Answer', text: entry.answer },
+      })),
     }
   : undefined;
 
@@ -52,22 +100,34 @@ const breadcrumbs = user
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'GitHub Skills Scanner', item: Astro.site?.toString() },
-        { '@type': 'ListItem', position: 2, name: displayName },
+        { '@type': 'ListItem', position: 1, name: 'GitHub Skills Scanner', item: new URL(localePath(locale, '/'), site).toString() },
+        ...(gallery
+          ? [{
+              '@type': 'ListItem',
+              position: 2,
+              name: ru ? 'Известные разработчики' : 'Famous developers',
+              item: new URL(localePath(locale, '/developers'), site).toString(),
+            }]
+          : []),
+        { '@type': 'ListItem', position: gallery ? 3 : 2, name: displayName },
       ],
     }
   : undefined;
 ---
 
 <Layout
+  locale={locale}
+  path={pagePath}
   title={title}
   description={description}
-  structuredData={[profileData, breadcrumbs].filter((d): d is NonNullable<typeof d> => Boolean(d))}
+  structuredData={[profileData, faqData, breadcrumbs].filter((d): d is NonNullable<typeof d> => Boolean(d))}
   ogProfile={user ? { username: user.login } : undefined}
+  markdownPath={facts && gallery ? localePath(locale, `/${gallery.login}.md`) : undefined}
+  noindex={Astro.response.status === 404}
 >
   <script is:inline>
     const bodyElement = document.querySelector('body');
     window.__BASE_URL__ = bodyElement?.getAttribute('data-base-url') || '/';
   </script>
-  <App client:idle initialResult={initialResult} />
+  <App client:idle initialResult={initialResult} locale={locale} initialPath={pagePath} />
 </Layout>

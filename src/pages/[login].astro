@@ -20,4 +20,9 @@ export const getStaticPaths = (async () => {
 const { result } = Astro.props as { result: ScanResult };
 ---
 
-<ProfileView rawUsername={Astro.params.login!} user={result.user} initialResult={result} />
+<ProfileView
+  locale='en'
+  rawUsername={Astro.params.login!}
+  user={result.user}
+  initialResult={result}
+/>

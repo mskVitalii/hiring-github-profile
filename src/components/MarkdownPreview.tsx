@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useStrings, type Dictionary } from '../i18n/react';
 import { trackAnalyticsEvent } from '../lib/analytics';
 
 interface Props {
@@ -8,9 +9,76 @@ interface Props {
   analytics: Record<string, string | number | boolean>;
 }
 
+interface Strings {
+  preview: string;
+  markdown: string;
+  copy: string;
+  copied: string;
+  finalStep: string;
+  copiedInfo: string;
+  star: string;
+  checking: string;
+  openEditor: string;
+  openRepo: string;
+  notFound: string;
+  step1: (login: string) => string;
+  step2: string;
+  step3: string;
+  createRepo: string;
+  verifyFailed: string;
+  close: string;
+}
+
+const STRINGS = {
+  en: {
+    preview: 'Preview',
+    markdown: 'Markdown',
+    copy: 'Copy MD',
+    copied: '✓ Copied!',
+    finalStep: '🚀 One final step',
+    copiedInfo:
+      'Markdown is copied. You can now star the project and apply the generated README in your GitHub profile repository.',
+    star: '⭐ Star on GitHub',
+    checking: 'Checking your profile README repository...',
+    openEditor: '✏️ Open README editor',
+    openRepo: 'Open profile repository',
+    notFound: 'Profile repository not found',
+    step1: (login) => `1. Create a public repository named exactly ${login}.`,
+    step2: '2. Add README.md during creation.',
+    step3: '3. Paste copied markdown into README.md and commit.',
+    createRepo: '📁 Create profile repository',
+    verifyFailed:
+      'Could not verify repository automatically. You can create it or open it manually.',
+    close: 'Close',
+  },
+  ru: {
+    preview: 'Превью',
+    markdown: 'Markdown',
+    copy: 'Скопировать MD',
+    copied: '✓ Скопировано!',
+    finalStep: '🚀 Последний шаг',
+    copiedInfo:
+      'Markdown скопирован. Поставьте проекту звезду и добавьте сгенерированный README в репозиторий своего профиля GitHub.',
+    star: '⭐ Поставить звезду на GitHub',
+    checking: 'Проверяем репозиторий README вашего профиля...',
+    openEditor: '✏️ Открыть редактор README',
+    openRepo: 'Открыть репозиторий профиля',
+    notFound: 'Репозиторий профиля не найден',
+    step1: (login) =>
+      `1. Создайте публичный репозиторий с именем ровно ${login}.`,
+    step2: '2. При создании добавьте README.md.',
+    step3: '3. Вставьте скопированный Markdown в README.md и сделайте коммит.',
+    createRepo: '📁 Создать репозиторий профиля',
+    verifyFailed:
+      'Не удалось автоматически проверить репозиторий. Создайте или откройте его вручную.',
+    close: 'Закрыть',
+  },
+} satisfies Dictionary<Strings>;
+
 type ProfileRepoStatus = 'idle' | 'checking' | 'exists' | 'missing' | 'error';
 
 export default function MarkdownPreview({ markdown, login, analytics }: Props) {
+  const s = useStrings(STRINGS);
   const [copied, setCopied] = useState(false);
   const [showPostCopyPopup, setShowPostCopyPopup] = useState(false);
   const [profileRepoStatus, setProfileRepoStatus] =
@@ -77,17 +145,17 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
       <div className='flex items-center justify-between border border-gh-border rounded-t-lg bg-gh-bg-secondary px-4 py-2'>
         <div className='flex gap-1'>
           <button onClick={() => setTab('preview')} className={tabClass(tab === 'preview')}>
-            Preview
+            {s.preview}
           </button>
           <button onClick={() => setTab('raw')} className={tabClass(tab === 'raw')}>
-            Markdown
+            {s.markdown}
           </button>
         </div>
         <button
           onClick={handleCopy}
           className='px-3 py-1.5 rounded text-sm font-medium bg-gh-green text-white hover:opacity-90 transition-opacity cursor-pointer'
         >
-          {copied ? '✓ Copied!' : 'Copy MD'}
+          {copied ? s.copied : s.copy}
         </button>
       </div>
 
@@ -108,11 +176,10 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
         <div className='fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center px-4'>
           <div className='w-full max-w-md rounded-xl border border-gh-border bg-gh-card p-5'>
             <h3 className='text-lg font-semibold text-gh-text mb-2'>
-              🚀 One final step
+              {s.finalStep}
             </h3>
             <p className='text-sm text-gh-text-secondary mb-4'>
-              Markdown is copied. You can now star the project and apply the
-              generated README in your GitHub profile repository.
+              {s.copiedInfo}
             </p>
             <div className='space-y-2'>
               <a
@@ -121,12 +188,12 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
                 rel='noopener noreferrer'
                 className='w-full inline-flex items-center justify-center px-3 py-2 rounded-md bg-gh-accent text-gh-bg font-semibold hover:opacity-90'
               >
-                ⭐ Star on GitHub
+                {s.star}
               </a>
 
               {profileRepoStatus === 'checking' && (
                 <p className='text-xs text-gh-text-secondary'>
-                  Checking your profile README repository...
+                  {s.checking}
                 </p>
               )}
 
@@ -138,7 +205,7 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
                     rel='noopener noreferrer'
                     className='w-full inline-flex items-center justify-center px-3 py-2 rounded-md border border-gh-border text-gh-text hover:border-gh-accent hover:text-gh-accent'
                   >
-                    ✏️ Open README editor
+                    {s.openEditor}
                   </a>
                   <a
                     href={profileReadmeRepoUrl}
@@ -146,7 +213,7 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
                     rel='noopener noreferrer'
                     className='w-full inline-flex items-center justify-center px-3 py-2 rounded-md border border-gh-border text-gh-text-secondary hover:border-gh-accent hover:text-gh-accent'
                   >
-                    📁 Open profile repository
+                    📁 {s.openRepo}
                   </a>
                 </>
               )}
@@ -155,14 +222,11 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
                 <>
                   <div className='rounded-md border border-gh-border p-3 text-xs text-gh-text-secondary space-y-1'>
                     <p className='font-medium text-gh-text'>
-                      Profile repository not found
+                      {s.notFound}
                     </p>
-                    <p>
-                      1. Create a public repository named exactly{' '}
-                      {login}.
-                    </p>
-                    <p>2. Add README.md during creation.</p>
-                    <p>3. Paste copied markdown into README.md and commit.</p>
+                    <p>{s.step1(login)}</p>
+                    <p>{s.step2}</p>
+                    <p>{s.step3}</p>
                   </div>
                   <a
                     href={createProfileRepoUrl}
@@ -170,7 +234,7 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
                     rel='noopener noreferrer'
                     className='w-full inline-flex items-center justify-center px-3 py-2 rounded-md border border-gh-border text-gh-text hover:border-gh-accent hover:text-gh-accent'
                   >
-                    📁 Create profile repository
+                    {s.createRepo}
                   </a>
                 </>
               )}
@@ -178,8 +242,7 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
               {profileRepoStatus === 'error' && (
                 <>
                   <p className='text-xs text-gh-text-secondary'>
-                    Could not verify repository automatically. You can create it
-                    or open it manually.
+                    {s.verifyFailed}
                   </p>
                   <div className='grid grid-cols-1 gap-2'>
                     <a
@@ -188,7 +251,7 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
                       rel='noopener noreferrer'
                       className='w-full inline-flex items-center justify-center px-3 py-2 rounded-md border border-gh-border text-gh-text hover:border-gh-accent hover:text-gh-accent'
                     >
-                      📁 Create profile repository
+                      {s.createRepo}
                     </a>
                     <a
                       href={profileReadmeRepoUrl}
@@ -196,7 +259,7 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
                       rel='noopener noreferrer'
                       className='w-full inline-flex items-center justify-center px-3 py-2 rounded-md border border-gh-border text-gh-text-secondary hover:border-gh-accent hover:text-gh-accent'
                     >
-                      📂 Open profile repository
+                      📂 {s.openRepo}
                     </a>
                   </div>
                 </>
@@ -207,7 +270,7 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
               onClick={() => setShowPostCopyPopup(false)}
               className='mt-4 w-full px-3 py-2 rounded-md text-sm text-gh-text-secondary hover:text-gh-text border border-gh-border'
             >
-              Close
+              {s.close}
             </button>
           </div>
         </div>

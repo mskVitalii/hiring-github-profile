@@ -386,5 +386,6 @@ export async function scanUser(
     deepScannedRepos: deepRepos.size,
     mode: token ? 'deep' : 'basic',
     warnings,
+    scannedAt: new Date().toISOString(),
   };
 }

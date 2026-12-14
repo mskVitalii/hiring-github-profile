@@ -11,13 +11,18 @@ import { GALLERY } from './src/lib/gallery.ts';
 const site = 'https://hiring-github-profile.vercel.app';
 // Gallery profiles are server-rendered on demand, so list them explicitly
 const galleryPages = GALLERY.flatMap((group) =>
-  group.profiles.map((profile) => `${site}/${profile.login}`),
+  group.profiles.flatMap((profile) => [
+    `${site}/${profile.login}`,
+    `${site}/ru/${profile.login}`,
+  ]),
 );
 
 // Gallery scans refresh at least daily and every deploy rebuilds the shell,
 // so the build time is an honest lower bound for "last modified"
 const buildTime = new Date().toISOString();
 const galleryUrls = new Set(galleryPages);
+// Pages that list gallery data, rebuilt with it
+const dailyPages = new Set([site, `${site}/ru`, `${site}/developers`, `${site}/ru/developers`]);
 
 const enableSentry = process.env.ENABLE_SENTRY === 'true';
 if (enableSentry) {
@@ -56,8 +61,10 @@ export default defineConfig({
     react(),
     sitemap({
       customPages: galleryPages,
+      // hreflang alternates (xhtml:link) between /x and /ru/x
+      i18n: { defaultLocale: 'en', locales: { en: 'en-US', ru: 'ru-RU' } },
       serialize(item) {
-        if (galleryUrls.has(item.url) || item.url === `${site}/`) {
+        if (galleryUrls.has(item.url) || dailyPages.has(item.url.replace(/\/$/, ''))) {
           return { ...item, lastmod: buildTime, changefreq: ChangeFreqEnum.DAILY };
         }
         return item;

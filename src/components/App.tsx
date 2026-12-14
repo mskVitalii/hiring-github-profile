@@ -10,6 +10,8 @@ import { parseUsername } from '../lib/username';
 import { clearToken, getToken } from '../lib/token';
 import type { ApiErrorResponse, ScanResult } from '../lib/types';
 import { isGalleryLogin } from '../lib/gallery';
+import { LOCALES, LOCALE_NAMES, localePath, splitLocale, type Locale } from '../i18n';
+import { LocaleProvider, useStrings, type Dictionary } from '../i18n/react';
 import Gallery from './Gallery';
 import ProgressBar from './ProgressBar';
 import SearchBar from './SearchBar';
@@ -19,9 +21,20 @@ import { preloadableLazy } from './preloadableLazy';
 // Split out of the landing page bundle, but rendered inline on the server
 const UserCard = preloadableLazy(() => import('./UserCard'));
 const ProfileEditor = preloadableLazy(() => import('./ProfileEditor'));
+const ProfileSummary = preloadableLazy<{ result: ScanResult }>(() =>
+  import('./ProfileAbout').then((m) => ({ default: m.ProfileSummary })),
+);
+const ProfileDetails = preloadableLazy<{ result: ScanResult }>(() =>
+  import('./ProfileAbout').then((m) => ({ default: m.ProfileDetails })),
+);
 /** Load the result views; on the server, before any request renders */
 export const preloadResultViews = () =>
-  Promise.all([UserCard.preload(), ProfileEditor.preload()]);
+  Promise.all([
+    UserCard.preload(),
+    ProfileEditor.preload(),
+    ProfileSummary.preload(),
+    ProfileDetails.preload(),
+  ]);
 if (import.meta.env.SSR) void preloadResultViews();
 
 type AnalyticsConsent = 'granted' | 'denied' | null;
@@ -41,10 +54,9 @@ function getInitialUsernameFromLocation(): string {
   const fromQuery = params.get('u')?.trim();
   if (fromQuery) return fromQuery;
 
-  const base = window.__BASE_URL__ || '/';
-  const path = window.location.pathname;
-  const relative = path.startsWith(base) ? path.slice(base.length) : path;
-  return relative.split('/').filter(Boolean)[0] ?? '';
+  // /torvalds and /ru/torvalds both name the profile `torvalds`
+  const { path } = splitLocale(window.location.pathname);
+  return path.split('/').filter(Boolean)[0] ?? '';
 }
 
 function sendGaPageView(path: string): void {
@@ -67,16 +79,15 @@ function sendVercelPageView(path: string): void {
   });
 }
 
-function profilePath(username: string): string {
-  const base = window.__BASE_URL__ || '/';
-  return `${base}${encodeURIComponent(username.trim())}`.replace(/\/+/g, '/');
+function profilePath(username: string, locale: Locale): string {
+  return localePath(locale, `/${encodeURIComponent(username.trim())}`);
 }
 
-function setCanonicalProfilePath(username: string): void {
+function setCanonicalProfilePath(username: string, locale: Locale): void {
   if (typeof window === 'undefined') return;
   if (!username.trim()) return;
 
-  const targetPath = profilePath(username);
+  const targetPath = profilePath(username, locale);
   const currentPath = window.location.pathname;
 
   if (currentPath === targetPath && !window.location.search) return;
@@ -86,9 +97,9 @@ function setCanonicalProfilePath(username: string): void {
   sendVercelPageView(targetPath);
 }
 
-function setProfilePageTitle(displayName: string): void {
+function setProfilePageTitle(title: string): void {
   if (typeof document === 'undefined') return;
-  document.title = `${displayName} - GitHub Skills Scanner`;
+  document.title = title;
 }
 
 function getInitialConsent(): AnalyticsConsent {
@@ -184,12 +195,90 @@ async function fetchGalleryScan(username: string): Promise<ScanResult> {
   return (await response.json()) as ScanResult;
 }
 
+const STRINGS = {
+  en: {
+    subtitle:
+      'Enter a GitHub username or profile URL to extract developer skills and technologies.',
+    pageTitle: (name: string) => `${name} - GitHub Skills Scanner`,
+    loadingResults: 'Loading results...',
+    somethingWrong: 'Something went wrong',
+    patExpired:
+      'Your GitHub token expired or was revoked, so it was removed. Showing a basic scan — add a new token for the full one.',
+    oauthExpired:
+      'Your GitHub login expired or was revoked. Showing a basic scan — sign in again for the full one.',
+    dismiss: 'Dismiss',
+    dataFrom: 'Data from',
+    githubApi: 'GitHub API',
+    rateLimit: 'Rate limit: 60 requests/hour without token.',
+    likeIt: 'Like this tool?',
+    starIt: 'Star it on GitHub',
+    recommend: 'Recommend to a friend',
+    linkCopied: 'Link copied',
+    shared: 'Shared',
+    shareText: (url: string) =>
+      `Generate a tech-stack README from your GitHub profile.\n\n${url}`,
+    privacy: 'Privacy Policy',
+    cookies: 'Manage Cookies',
+    developers: 'Famous developers',
+    language: 'Language',
+    consent: 'I use Google Analytics to understand product usage and improve the scanner. Read the',
+    decline: 'Decline',
+    accept: 'Accept',
+  },
+  ru: {
+    subtitle:
+      'Введите логин или ссылку на профиль GitHub, чтобы узнать навыки и технологии разработчика.',
+    pageTitle: (name: string) => `${name} — GitHub Skills Scanner`,
+    loadingResults: 'Загружаем результаты…',
+    somethingWrong: 'Что-то пошло не так',
+    patExpired:
+      'Срок действия вашего GitHub-токена истёк или он был отозван, поэтому мы его удалили. Показываем базовый скан — добавьте новый токен для полного.',
+    oauthExpired:
+      'Вход через GitHub истёк или был отозван. Показываем базовый скан — войдите снова для полного.',
+    dismiss: 'Закрыть',
+    dataFrom: 'Данные из',
+    githubApi: 'GitHub API',
+    rateLimit: 'Лимит без токена: 60 запросов в час.',
+    likeIt: 'Понравился сервис?',
+    starIt: 'Поставьте звезду на GitHub',
+    recommend: 'Посоветовать другу',
+    linkCopied: 'Ссылка скопирована',
+    shared: 'Отправлено',
+    shareText: (url: string) =>
+      `Сгенерируйте README со стеком технологий по профилю GitHub.\n\n${url}`,
+    privacy: 'Политика конфиденциальности',
+    cookies: 'Настройки cookie',
+    developers: 'Известные разработчики',
+    language: 'Язык',
+    consent: 'Я использую Google Analytics, чтобы понимать, как используется сервис, и улучшать его. Подробнее —',
+    decline: 'Отклонить',
+    accept: 'Принять',
+  },
+} satisfies Dictionary<Record<string, string | ((arg: string) => string)>>;
+
 interface AppProps {
   /** Pre-scanned profile rendered on the server (gallery profiles) */
   initialResult?: ScanResult | null;
+  /** UI language, from the URL (/ru/...) */
+  locale?: Locale;
+  /** This page's path without the locale prefix (/torvalds) */
+  initialPath?: string;
 }
 
-export default function App({ initialResult = null }: AppProps) {
+export default function App({ locale = 'en', ...props }: AppProps) {
+  return (
+    <LocaleProvider locale={locale}>
+      <ScannerApp {...props} locale={locale} />
+    </LocaleProvider>
+  );
+}
+
+function ScannerApp({
+  initialResult = null,
+  initialPath = '/',
+  locale,
+}: AppProps & { locale: Locale }) {
+  const s = useStrings(STRINGS);
   const [isHydrated, setIsHydrated] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [progress, setProgress] = useState<ScanProgress | null>(null);
@@ -282,7 +371,7 @@ export default function App({ initialResult = null }: AppProps) {
         trigger === 'navigate' &&
         getInitialUsernameFromLocation().toLowerCase() !== username.toLowerCase()
       ) {
-        window.location.assign(profilePath(username));
+        window.location.assign(profilePath(username, locale));
         return;
       }
 
@@ -328,9 +417,7 @@ export default function App({ initialResult = null }: AppProps) {
             // Expired or revoked PAT: forget it and continue without it
             clearToken();
             setToken(null);
-            setNotice(
-              'Your GitHub token expired or was revoked, so it was removed. Showing a basic scan — add a new token for the full one.',
-            );
+            setNotice(s.patExpired);
             trackAnalyticsEvent('token_expired', { token_source: 'pat' });
             scanResult = await basicScan();
           }
@@ -342,9 +429,7 @@ export default function App({ initialResult = null }: AppProps) {
             if (!(err instanceof TokenExpiredError)) throw err;
             // The server already dropped the session cookies
             setOauthSession(EMPTY_OAUTH_SESSION);
-            setNotice(
-              'Your GitHub login expired or was revoked. Showing a basic scan — sign in again for the full one.',
-            );
+            setNotice(s.oauthExpired);
             trackAnalyticsEvent('token_expired', { token_source: 'oauth' });
             scanResult = await basicScan();
           }
@@ -368,18 +453,18 @@ export default function App({ initialResult = null }: AppProps) {
         });
 
         setProfilePageTitle(
-          scanResult.user.name?.trim() || scanResult.user.login,
+          s.pageTitle(scanResult.user.name?.trim() || scanResult.user.login),
         );
         setResult(scanResult);
-        setCanonicalProfilePath(username);
+        setCanonicalProfilePath(username, locale);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Something went wrong');
+        setError(err instanceof Error ? err.message : s.somethingWrong);
       } finally {
         setIsLoading(false);
         setProgress(null);
       }
     },
-    [hasToken, includeArchived, oauthSession.authenticated, token, tokenSource],
+    [hasToken, includeArchived, locale, oauthSession.authenticated, s, token, tokenSource],
   );
 
   useEffect(() => {
@@ -391,14 +476,14 @@ export default function App({ initialResult = null }: AppProps) {
   const handleRecommendApp = useCallback(async () => {
     if (typeof window === 'undefined') return;
 
-    const basePath = (window.__BASE_URL__ || '/').replace(/\/?$/, '/');
+    const basePath = localePath(locale, '/');
     const shareUrl = new URL(basePath, window.location.origin);
     shareUrl.searchParams.set('utm_source', 'friend_share');
     shareUrl.searchParams.set('utm_medium', 'referral');
     shareUrl.searchParams.set('utm_campaign', 'recommend_app');
 
     const shareUrlString = shareUrl.toString();
-    const shareMessage = `Generate a tech-stack README from your GitHub profile.\n\n${shareUrlString}`;
+    const shareMessage = s.shareText(shareUrlString);
 
     try {
       if (typeof navigator.share === 'function') {
@@ -441,9 +526,11 @@ export default function App({ initialResult = null }: AppProps) {
         });
       }
     }
-  }, []);
+  }, [locale, s]);
 
   const AppTitle = result ? 'p' : 'h1';
+  // Locale-free path of this page, for the language switcher
+  const pagePath = result ? `/${result.user.login}` : initialPath;
 
   return (
     <main className='min-h-screen flex flex-col'>
@@ -453,10 +540,7 @@ export default function App({ initialResult = null }: AppProps) {
         <AppTitle className='text-3xl sm:text-4xl font-bold text-gh-text mb-2'>
           <span className='text-gh-accent'>GitHub</span> Skills Scanner
         </AppTitle>
-        <p className='text-gh-text-secondary max-w-md mx-auto'>
-          Enter a GitHub username or profile URL to extract developer skills and
-          technologies.
-        </p>
+        <p className='text-gh-text-secondary max-w-md mx-auto'>{s.subtitle}</p>
       </header>
 
       {/* Search */}
@@ -493,7 +577,7 @@ export default function App({ initialResult = null }: AppProps) {
           <button
             type='button'
             onClick={() => setNotice(null)}
-            aria-label='Dismiss'
+            aria-label={s.dismiss}
             className='shrink-0 hover:text-gh-text'
           >
             ✕
@@ -514,7 +598,7 @@ export default function App({ initialResult = null }: AppProps) {
           <Suspense
             fallback={
               <div className='text-center text-sm text-gh-text-secondary'>
-                Loading results...
+                {s.loadingResults}
               </div>
             }
           >
@@ -532,37 +616,39 @@ export default function App({ initialResult = null }: AppProps) {
                 {warning}
               </div>
             ))}
+            <ProfileSummary result={result} />
             <ProfileEditor result={result} />
+            <ProfileDetails result={result} />
           </Suspense>
         </section>
       )}
 
       {/* Plain links to the server-rendered profile pages */}
-      {!isLoading && <Gallery />}
+      {!isLoading && <Gallery locale={locale} />}
 
       {/* Footer */}
       <footer className='mt-auto py-6 text-center text-sm text-gh-text/85 space-y-1'>
         <p>
-          Data from{' '}
+          {s.dataFrom}{' '}
           <a
             href='https://docs.github.com/en/rest'
             target='_blank'
             rel='noopener noreferrer'
             className='text-gh-accent underline underline-offset-2 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70 rounded-sm'
           >
-            GitHub API
+            {s.githubApi}
           </a>
-          . Rate limit: 60 requests/hour without token.
+          . {s.rateLimit}
         </p>
         <p>
-          Like this tool?{' '}
+          {s.likeIt}{' '}
           <a
             href='https://github.com/mskVitalii/hiring-github-profile'
             target='_blank'
             rel='noopener noreferrer'
             className='text-gh-accent underline underline-offset-2 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70 rounded-sm'
           >
-            Star it on GitHub
+            {s.starIt}
           </a>
           .
         </p>
@@ -572,39 +658,55 @@ export default function App({ initialResult = null }: AppProps) {
             onClick={() => void handleRecommendApp()}
             className='text-gh-accent underline underline-offset-2 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70 rounded-sm'
           >
-            {shareStatus === 'idle' && 'Recommend to a friend'}
-            {shareStatus === 'copied' && 'Link copied'}
-            {shareStatus === 'shared' && 'Shared'}
+            {shareStatus === 'idle' && s.recommend}
+            {shareStatus === 'copied' && s.linkCopied}
+            {shareStatus === 'shared' && s.shared}
           </button>
         </p>
-        <p className='flex items-center justify-center gap-3'>
+        <p className='flex flex-wrap items-center justify-center gap-3'>
+          <a href={localePath(locale, '/developers')} className='text-gh-accent underline underline-offset-2 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70 rounded-sm'>
+            {s.developers}
+          </a>
           <a
             href='/privacy'
             className='text-gh-accent underline underline-offset-2 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70 rounded-sm'
           >
-            Privacy Policy
+            {s.privacy}
           </a>
           <button
             type='button'
             onClick={() => setConsent(null)}
             className='text-gh-accent underline underline-offset-2 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70 rounded-sm'
           >
-            Manage Cookies
+            {s.cookies}
           </button>
         </p>
+        {/* Same page in the other languages */}
+        <nav aria-label={s.language} className='flex items-center justify-center gap-3'>
+          {LOCALES.map((l) =>
+            l === locale ? (
+              <span key={l} aria-current='true' className='text-gh-text'>
+                {LOCALE_NAMES[l]}
+              </span>
+            ) : (
+              <a key={l} href={localePath(l, pagePath)} hrefLang={l} lang={l} className='text-gh-accent underline underline-offset-2 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70 rounded-sm'>
+                {LOCALE_NAMES[l]}
+              </a>
+            ),
+          )}
+        </nav>
       </footer>
 
       {isHydrated && consent === null && (
         <aside className='fixed inset-x-0 bottom-0 z-50 border-t border-gh-border/70 bg-gh-card/95 backdrop-blur px-4 py-3'>
           <div className='mx-auto max-w-5xl flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
             <p className='text-sm text-gh-text-secondary'>
-              I use Google Analytics to understand product usage and improve the
-              scanner. Read the{' '}
+              {s.consent}{' '}
               <a
                 href='/privacy'
                 className='text-gh-accent underline underline-offset-2 decoration-1 hover:decoration-2'
               >
-                Privacy Policy
+                {s.privacy}
               </a>
               .
             </p>
@@ -614,14 +716,14 @@ export default function App({ initialResult = null }: AppProps) {
                 onClick={() => setConsent(updateAnalyticsConsent(false))}
                 className='px-3 py-2 rounded-md border border-gh-border text-gh-text-secondary hover:text-gh-text'
               >
-                Decline
+                {s.decline}
               </button>
               <button
                 type='button'
                 onClick={() => setConsent(updateAnalyticsConsent(true))}
                 className='px-3 py-2 rounded-md bg-gh-accent text-gh-bg font-semibold hover:opacity-90'
               >
-                Accept
+                {s.accept}
               </button>
             </div>
           </div>

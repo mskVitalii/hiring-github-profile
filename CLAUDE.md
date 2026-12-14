@@ -59,6 +59,19 @@ An expired/revoked token (GitHub 401 → `BadTokenError`) is dropped, not retrie
 
 OAuth flow: `GET /api/auth/login` → GitHub → `GET /api/auth/callback` (exchanges code, sets cookie) → redirect home with `?auth=github`. `GET /api/auth/session` returns the current session state. `POST /api/auth/logout` clears the cookie.
 
+### i18n (en, ru)
+
+English is the default with no prefix; Russian lives under `/ru/` (`/ru/`, `/ru/torvalds`, `/ru/developers`, `/ru/torvalds.md`). `src/i18n/index.ts` holds `LOCALES`, `localePath()`, `splitLocale()`, `pluralRu()`, `formatNumber()`. React components keep colocated dictionaries — `const STRINGS = { en, ru } satisfies Dictionary<Shape>` read with `useStrings(STRINGS)` (`src/i18n/react.tsx`); `App` takes `locale` and wraps the tree in `LocaleProvider`. Strings depend only on the locale (never on `window`) so SSR hydrates cleanly; dates use `timeZone: 'UTC'`. Gallery names/taglines/group titles in Russian: `src/lib/gallery.i18n.ts`; category names: `categoryName()` in `profileText.ts`. Each route exists per locale as a thin page over a shared view (`HomeView`, `ProfileView`, `DevelopersView`). `Layout` sets `<html lang>`, canonical, `hreflang` (+ `x-default`), `og:locale`; pages that exist only in English pass `translations={['en']}`. The generated README stays English. To add a locale: `LOCALES`/`LOCALE_TAGS`, every `STRINGS`, `gallery.i18n.ts`, `profileText.ts`, `src/pages/<locale>/`, sitemap `i18n` in `astro.config.mjs`.
+
+### Content for search engines and AI assistants
+
+Everything here is derived from scans by `profileFacts()` (`src/lib/profileFacts.ts`) and worded by `src/lib/profileText.ts` (summary, FAQ — sentences name the person and the source, no pronouns, so they can be quoted alone):
+- Profile pages: `ProfileSummary` / `ProfileDetails` (`src/components/ProfileAbout.tsx`) inside the island, so they are in the SSR HTML and also appear after a browser scan; JSON-LD `ProfilePage` (with `dateModified` = `scannedAt`, `subjectOf` repos), `FAQPage`, `BreadcrumbList`; `<link rel="alternate" type="text/markdown">`
+- `/developers` (+ `/ru/developers`): every gallery profile with known-for, main languages, popular projects, and an index by language (`src/lib/developerIndex.ts`); `CollectionPage` JSON-LD
+- `/<login>.md`, `/ru/<login>.md`: the profile as Markdown; `/llms.txt` (llmstxt.org index) and `/llms-full.txt` (all profiles) — `src/lib/profileMarkdown.ts`
+- All of these are prerendered from the same memoized build-time sweep (`scanGalleryForPrerender`); without it (preview/local builds) `/developers` and `llms.txt` list the gallery without scan data and no `.md` pages are emitted
+- `robots.txt` explicitly allows AI crawlers; `ScanResult.scannedAt` (stored scans get it from the store timestamp)
+
 ### URL routing
 
 Profiles are addressable via path (`/:username`) or query param (`?u=username`). On scan, the URL is rewritten with `history.replaceState`. The base URL is injected at build time via `data-base-url` on `<body>` and read as `window.__BASE_URL__`.
@@ -84,6 +97,8 @@ Profiles are addressable via path (`/:username`) or query param (`?u=username`).
 | `src/lib/markdown.ts` | `generateMarkdown()`, `visibleCategories()`, `skillLabel()` |
 | `src/lib/settings.ts` | `MarkdownSettings`, `ProfileSelection` and defaults |
 | `src/lib/types.ts` | Shared types (`ScanResult`, `RepoInfo`, `Skill`, …) |
+| `src/i18n/`, `src/lib/gallery.i18n.ts` | Locales, paths, plurals, React locale context; Russian gallery texts |
+| `src/lib/profileFacts.ts`, `profileText.ts`, `profileMarkdown.ts`, `developerIndex.ts` | Facts from a scan → summary/FAQ text, Markdown, llms.txt, /developers data |
 | `src/lib/*.test.ts`, `src/components/App.ssr.test.tsx` | Vitest tests for detection, manifests, markdown, profile cache, SSR + hydration (happy-dom) |
 | `src/pages/api/scan.ts` | Server-side scan proxy (requires OAuth cookie) |
 | `src/pages/api/auth/*` | OAuth login / callback / session / logout |

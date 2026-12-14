@@ -1,7 +1,18 @@
 ---
 import '../styles/global.css';
+import { LOCALES, LOCALE_TAGS, localePath, splitLocale, type Locale } from '../i18n';
 
 interface Props {
+  /** Page language (default: from the URL) */
+  locale?: Locale;
+  /** Locale-free path of this page, for canonical + hreflang (default: from the URL) */
+  path?: string;
+  /** Plain Markdown version of this page, for AI assistants and scripts */
+  markdownPath?: string;
+  /** Keep this page out of search results (e.g. a profile that doesn't exist) */
+  noindex?: boolean;
+  /** Locales this page exists in (hreflang); default: all */
+  translations?: readonly Locale[];
   title?: string;
   description?: string;
   /** Extra JSON-LD for the page (e.g. a ProfilePage); an array adds several */
@@ -10,12 +21,35 @@ interface Props {
   ogProfile?: { username: string };
 }
 
+const DEFAULTS: Record<Locale, { title: string; description: string }> = {
+  en: {
+    title: 'Hiring GitHub Profile — Developer Skills Scanner',
+    description:
+      'Scan any GitHub profile to extract developer skills and technologies. Perfect for HR and recruiters.',
+  },
+  ru: {
+    title: 'Hiring GitHub Profile — навыки разработчика по GitHub',
+    description:
+      'Узнайте навыки и технологии разработчика по его профилю GitHub: языки, фреймворки, инструменты и README для рекрутеров.',
+  },
+};
+
+const fromUrl = splitLocale(Astro.url.pathname);
 const {
   structuredData,
   ogProfile,
-  title = 'Hiring GitHub Profile — Developer Skills Scanner',
-  description = 'Scan any GitHub profile to extract developer skills and technologies. Perfect for HR and recruiters.',
+  markdownPath,
+  noindex = false,
+  translations = LOCALES,
+  locale = fromUrl.locale,
+  path = fromUrl.path,
+  title = DEFAULTS[locale].title,
+  description = DEFAULTS[locale].description,
 } = Astro.props;
+const alternates = translations.map((l) => ({
+  locale: l,
+  href: new URL(localePath(l, path), Astro.site).toString(),
+}));
 
 const base = import.meta.env.BASE_URL || '/';
 const isProduction = import.meta.env.PROD;
@@ -29,7 +63,7 @@ if (sentryDsn) {
     sentryOrigin = null;
   }
 }
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const canonicalURL = new URL(localePath(locale, path), Astro.site);
 const ogImage = new URL(`${base}og-image.png`, Astro.site);
 
 const jsonLd = {
@@ -38,6 +72,7 @@ const jsonLd = {
   name: 'Hiring GitHub Profile',
   description,
   url: canonicalURL.toString(),
+  inLanguage: LOCALE_TAGS[locale],
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'Any',
   author: {
@@ -54,11 +89,12 @@ const jsonLd = {
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={locale}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
     <meta name="generator" content={Astro.generator} />
     <meta name="theme-color" content="#0d1117" />
     <meta name="author" content="Vitalii Popov" />
@@ -75,7 +111,10 @@ const jsonLd = {
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:site_name" content="Hiring GitHub Profile" />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content={LOCALE_TAGS[locale].replace('-', '_')} />
+    {translations.filter((l) => l !== locale).map((l) => (
+      <meta property="og:locale:alternate" content={LOCALE_TAGS[l].replace('-', '_')} />
+    ))}
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -84,6 +123,11 @@ const jsonLd = {
     <meta name="twitter:image" content={ogImage} />
 
     <link rel="canonical" href={canonicalURL} />
+    {!noindex && alternates.length > 1 && alternates.map((a) => <link rel="alternate" hreflang={a.locale} href={a.href} />)}
+    {!noindex && alternates.length > 1 && <link rel="alternate" hreflang="x-default" href={alternates[0].href} />}
+    {markdownPath && <link rel="alternate" type="text/markdown" href={markdownPath} />}
+    <!-- Site overview for AI assistants: https://llmstxt.org -->
+    <link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
     <!-- Avatars: gallery cards and the profile card -->
     <link rel="preconnect" href="https://avatars.githubusercontent.com" crossorigin />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />

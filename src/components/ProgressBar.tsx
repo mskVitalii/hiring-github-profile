@@ -1,21 +1,43 @@
+import { formatNumber } from '../i18n';
+import { useLocale, type Dictionary } from '../i18n/react';
 import type { ScanProgress } from '../lib/github';
 
 interface Props {
   progress: ScanProgress;
 }
 
-const PHASES: Record<ScanProgress['phase'], { label: string; weight: number }> = {
-  user: { label: 'Fetching user profile…', weight: 5 },
-  repos: { label: 'Loading repositories…', weight: 10 },
-  languages: { label: 'Reading language breakdowns', weight: 30 },
-  trees: { label: 'Reading file trees', weight: 25 },
-  manifests: { label: 'Reading dependency manifests', weight: 25 },
-  analyzing: { label: 'Analyzing skills…', weight: 5 },
+const PHASES: Record<ScanProgress['phase'], { weight: number }> = {
+  user: { weight: 5 },
+  repos: { weight: 10 },
+  languages: { weight: 30 },
+  trees: { weight: 25 },
+  manifests: { weight: 25 },
+  analyzing: { weight: 5 },
 };
 const ORDER = Object.keys(PHASES) as ScanProgress['phase'][];
 const TOTAL = ORDER.reduce((sum, p) => sum + PHASES[p].weight, 0);
 
+const STRINGS = {
+  en: {
+    user: 'Fetching user profile…',
+    repos: 'Loading repositories…',
+    languages: 'Reading language breakdowns',
+    trees: 'Reading file trees',
+    manifests: 'Reading dependency manifests',
+    analyzing: 'Analyzing skills…',
+  },
+  ru: {
+    user: 'Загружаем профиль пользователя…',
+    repos: 'Загружаем репозитории…',
+    languages: 'Читаем статистику языков',
+    trees: 'Читаем структуру файлов',
+    manifests: 'Читаем манифесты зависимостей',
+    analyzing: 'Анализируем навыки…',
+  },
+} satisfies Dictionary<Record<ScanProgress['phase'], string>>;
+
 export default function ProgressBar({ progress }: Props) {
+  const locale = useLocale();
   const index = ORDER.indexOf(progress.phase);
   const before = ORDER.slice(0, index).reduce((s, p) => s + PHASES[p].weight, 0);
   const within =
@@ -24,9 +46,9 @@ export default function ProgressBar({ progress }: Props) {
     ((before + PHASES[progress.phase].weight * within) / TOTAL) * 100,
   );
 
-  let label = PHASES[progress.phase].label;
+  let label = STRINGS[locale][progress.phase];
   if (progress.current && progress.total) {
-    label += ` (${progress.current}/${progress.total})`;
+    label += ` (${formatNumber(locale, progress.current)}/${formatNumber(locale, progress.total)})`;
   }
 
   return (
