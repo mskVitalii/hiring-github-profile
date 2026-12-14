@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import { LOCALE_TAGS, formatNumber, localePath, type Locale } from '../i18n';
 import { byLanguage, developerGroups } from '../lib/developerIndex';
 import { DEVELOPERS_OG_PATH } from '../lib/ogCard';
+import { languagePath } from '../lib/languageMarkdown';
 import { formatDay } from '../lib/profileText';
 
 interface Props {
@@ -29,6 +30,7 @@ const t = ru
       description: `Список из ${all.length} известных программистов: создатели Linux, Python, Ruby, Vue, Svelte и других. Какие языки и технологии они используют и какие проекты сделали — по данным GitHub.`,
       byLanguage: 'Известные разработчики по языкам программирования',
       langLead: (lang: string) => `Пишут на ${lang}:`,
+      langHeading: (lang: string) => `Известные программисты на ${lang}`,
       knownFor: 'Чем известен',
       langs: 'Основные языки',
       projects: 'Популярные проекты',
@@ -43,6 +45,7 @@ const t = ru
       description: `A list of ${all.length} famous programmers — the creators of Linux, Python, Ruby, Vue, Svelte and more: which languages and technologies they use and what they built, based on GitHub data.`,
       byLanguage: 'Famous developers by programming language',
       langLead: (lang: string) => `Write ${lang}:`,
+      langHeading: (lang: string) => `Famous ${lang} programmers`,
       knownFor: 'Known for',
       langs: 'Main languages',
       projects: 'Popular projects',
@@ -95,6 +98,11 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').
         <h1 class='text-3xl font-bold text-gh-text'>{t.h1}</h1>
         <p class='text-gh-text-secondary max-w-3xl'>{t.intro}</p>
         {scannedAt && <p class='text-xs text-gh-text-secondary'>{t.updated(formatDay(scannedAt, locale)!)} {t.method}</p>}
+        {languages.length > 0 && (
+          <p class='text-sm'>
+            <a href={localePath(locale, '/languages')} class='text-gh-accent hover:underline'>{t.byLanguage} →</a>
+          </p>
+        )}
       </header>
 
       {groups.map((group) => (
@@ -143,10 +151,14 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').
 
       {languages.length > 0 && (
         <section aria-labelledby='by-language' class='space-y-4'>
-          <h2 id='by-language' class='text-xl font-semibold text-gh-text'>{t.byLanguage}</h2>
-          {languages.map(({ language, developers }) => (
+          <h2 id='by-language' class='text-xl font-semibold text-gh-text'>
+            <a href={localePath(locale, '/languages')} class='hover:underline'>{t.byLanguage}</a>
+          </h2>
+          {languages.map(({ language, slug: languageSlug, developers }) => (
             <div>
-              <h3 id={`lang-${slug(language)}`} class='font-medium text-gh-text'>{language}</h3>
+              <h3 id={`lang-${slug(language)}`} class='font-medium text-gh-text'>
+                <a href={localePath(locale, languagePath(languageSlug))} class='text-gh-accent hover:underline'>{t.langHeading(language)}</a>
+              </h3>
               <p class='text-sm text-gh-text-secondary'>
                 {t.langLead(language)}{' '}
                 {developers.map((d, i) => (

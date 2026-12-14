@@ -21,7 +21,7 @@ import { preloadableLazy } from './preloadableLazy';
 // Split out of the landing page bundle, but rendered inline on the server
 const UserCard = preloadableLazy(() => import('./UserCard'));
 const ProfileEditor = preloadableLazy(() => import('./ProfileEditor'));
-const ProfileSummary = preloadableLazy<{ result: ScanResult }>(() =>
+const ProfileSummary = preloadableLazy<{ result: ScanResult; languagePages?: Record<string, string> }>(() =>
   import('./ProfileAbout').then((m) => ({ default: m.ProfileSummary })),
 );
 const ProfileDetails = preloadableLazy<{ result: ScanResult }>(() =>
@@ -220,6 +220,7 @@ const STRINGS = {
     privacy: 'Privacy Policy',
     cookies: 'Manage Cookies',
     developers: 'Famous developers',
+    languages: 'Programming languages',
     language: 'Language',
     consent: 'I use Google Analytics to understand product usage and improve the scanner. Read the',
     decline: 'Decline',
@@ -249,6 +250,7 @@ const STRINGS = {
     privacy: 'Политика конфиденциальности',
     cookies: 'Настройки cookie',
     developers: 'Известные разработчики',
+    languages: 'Языки программирования',
     language: 'Язык',
     consent: 'Я использую Google Analytics, чтобы понимать, как используется сервис, и улучшать его. Подробнее —',
     decline: 'Отклонить',
@@ -263,6 +265,8 @@ interface AppProps {
   locale?: Locale;
   /** This page's path without the locale prefix (/torvalds) */
   initialPath?: string;
+  /** Language name → slug of the /languages/<slug> pages in this build (prerendered pages only) */
+  languagePages?: Record<string, string>;
 }
 
 export default function App({ locale = 'en', ...props }: AppProps) {
@@ -276,6 +280,7 @@ export default function App({ locale = 'en', ...props }: AppProps) {
 function ScannerApp({
   initialResult = null,
   initialPath = '/',
+  languagePages,
   locale,
 }: AppProps & { locale: Locale }) {
   const s = useStrings(STRINGS);
@@ -616,7 +621,7 @@ function ScannerApp({
                 {warning}
               </div>
             ))}
-            <ProfileSummary result={result} />
+            <ProfileSummary result={result} languagePages={languagePages} />
             <ProfileEditor result={result} />
             <ProfileDetails result={result} />
           </Suspense>
@@ -666,6 +671,9 @@ function ScannerApp({
         <p className='flex flex-wrap items-center justify-center gap-3'>
           <a href={localePath(locale, '/developers')} className='text-gh-accent underline underline-offset-2 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70 rounded-sm'>
             {s.developers}
+          </a>
+          <a href={localePath(locale, '/languages')} className='text-gh-accent underline underline-offset-2 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70 rounded-sm'>
+            {s.languages}
           </a>
           <a
             href='/privacy'

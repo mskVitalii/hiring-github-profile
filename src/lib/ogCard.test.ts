@@ -30,6 +30,7 @@ const facts = (over: Partial<ProfileFacts> = {}): ProfileFacts => ({
   topRepos: [
     { name: 'phoenix', url: '', description: null, stars: 21_000, homepage: null, archived: false, updatedAt: '', techs: [] },
   ],
+  languageRepos: {},
   mode: 'deep',
   ...over,
 });

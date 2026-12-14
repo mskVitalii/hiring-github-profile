@@ -1,0 +1,18 @@
+---
+// Only with build-time scans (production): without them no language pages exist
+import type { GetStaticPaths } from 'astro';
+import LanguageView from '../../../components/LanguageView.astro';
+import { loadLanguagePages } from '../../../lib/developerIndex';
+import type { LanguagePage } from '../../../lib/languageIndex';
+
+export const prerender = true;
+
+export const getStaticPaths = (async () => {
+  const pages = await loadLanguagePages('ru');
+  return pages.map((page) => ({ params: { slug: page.slug }, props: { page, all: pages } }));
+}) satisfies GetStaticPaths;
+
+const { page, all } = Astro.props as { page: LanguagePage; all: LanguagePage[] };
+---
+
+<LanguageView locale='ru' page={page} all={all} />
