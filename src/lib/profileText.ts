@@ -1,4 +1,4 @@
-import { fmt, formatList, formatMonth, LOCALE_TAGS, plural } from '../i18n';
+import { fmt, formatList, formatMonth, formatNumber, LOCALE_TAGS, plural } from '../i18n';
 import type { I18n } from '../i18n/react';
 import { findGalleryProfile } from './gallery';
 import { localizeProfile } from './gallery.i18n';
@@ -46,14 +46,19 @@ function lowerFirst(text: string, f: ProfileFacts, { locale }: Pick<I18n, 'local
   return text[0].toLocaleLowerCase(LOCALE_TAGS[locale]) + text.slice(1);
 }
 
+/** Two sentences: no space after full-width CJK punctuation ("…です。GitHub…") */
+function joinSentences(a: string, b: string): string {
+  return /[。！？]$/.test(a) ? a + b : `${a} ${b}`;
+}
+
 function taglineVars(f: ProfileFacts, i18n: I18n): Record<string, string> | undefined {
   const tagline = knownFor(f, i18n);
   return tagline ? { tagline, taglineLower: lowerFirst(tagline, f, i18n) } : undefined;
 }
 
-function languageLabel(l: LanguageFact, { m }: I18n): string {
+function languageLabel(l: LanguageFact, { locale, m }: I18n): string {
   return l.share !== undefined
-    ? fmt(m.profile.languageShare, { language: l.name, share: l.share })
+    ? fmt(m.profile.languageShare, { language: l.name, share: formatNumber(locale, l.share) })
     : l.name;
 }
 
@@ -83,7 +88,7 @@ export function summaryParagraphs(f: ProfileFacts, i18n: I18n): string[] {
   const counts = f.totalStars
     ? fmt(p.reposStars, { name, repos, stars: plural(locale, f.totalStars, p.stars) })
     : fmt(p.reposCount, { name, repos });
-  paragraphs.push(`${intro} ${counts}`);
+  paragraphs.push(joinSentences(intro, counts));
 
   if (f.languages.length) {
     const langs = list(f.languages.slice(0, 5).map((l) => languageLabel(l, i18n)));
@@ -127,7 +132,7 @@ export function profileFaq(f: ProfileFacts, i18n: I18n): FaqEntry[] {
     const login = projects.length
       ? fmt(p.whoLoginProjects, { login: f.login, projects: list(projects) })
       : fmt(p.whoLogin, { login: f.login });
-    faq.push({ question: fmt(p.whoQ, { name }), answer: `${who} ${login}` });
+    faq.push({ question: fmt(p.whoQ, { name }), answer: joinSentences(who, login) });
   }
 
   if (f.languages.length) {
