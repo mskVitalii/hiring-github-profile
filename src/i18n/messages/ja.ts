@@ -25,6 +25,7 @@ export default {
       privacy: 'プライバシーポリシー',
       cookies: 'Cookieの設定',
       developers: '有名な開発者',
+      languages: 'プログラミング言語',
       language: '言語',
       consent:
         'サービスの利用状況を把握して改善するために、Google Analyticsを使用しています。詳しくは',
@@ -110,6 +111,7 @@ export default {
       title: 'タイトル',
       noTitle: 'タイトルなし',
       showIntro: '名前と自己紹介',
+      showCard: 'スタックカード画像',
       showFooter: 'フッターのクレジット',
       badges: 'スキルバッジ',
       show: '表示',
@@ -199,6 +201,21 @@ export default {
       source: '出典: GitHubの公開リポジトリ。',
       sourceDate: '出典: GitHubの公開リポジトリ（{date}にスキャン）。',
       stars: { other: '{n}スター' },
+      languagePages: '言語別の有名プログラマー:',
+    },
+    stackCard: {
+      heading: 'どのREADMEにも貼れるスタックカード',
+      intro: 'あなたの技術スタックを表示する画像で、このサイトのプロフィールにリンクします。GitHubの公開データから毎日更新されます。',
+      theme: 'テーマ',
+      themes: {
+        dark: 'ダーク',
+        light: 'ライト',
+        auto: 'システムに合わせる',
+      },
+      htmlHint: 'HTML版は、閲覧者のGitHubテーマに合わせてライトとダークのカードを切り替えます。',
+      copy: 'コピー',
+      copied: '✓ コピーしました！',
+      previewAlt: '{login}の技術スタックカード',
     },
     gallery: {
       heading: '有名な開発者を見てみる',
@@ -368,6 +385,7 @@ export default {
       },
       byLanguage: 'プログラミング言語別の有名な開発者',
       langLead: '{language}を使う開発者：',
+      langHeading: '{language}を使う有名プログラマー',
       developer: '開発者',
       knownFor: '主な実績',
       langs: '主な言語',
@@ -375,6 +393,41 @@ export default {
       updated: 'GitHubのデータは{date}時点のものです。',
       method:
         '算出方法：言語はGitHubの言語統計（コードの割合）、技術は依存関係マニフェストとリポジトリ内のファイル、プロジェクトはスター数の順です。',
+    },
+    languages: {
+      pageTitle: '{language}を使う有名プログラマーとそのプロジェクト（GitHubデータ）',
+      heading: '{language}を使う有名プログラマー',
+      description: {
+        other: '{names}など、{language}を使う有名プログラマー{n}人。それぞれの主な実績、コードに占める{language}の割合、人気の{language}プロジェクトをGitHubの公開データから紹介します。',
+      },
+      summary: 'GitHubの公開データによると、{language}を使う有名なプログラマーには{names}がいます。',
+      intro: {
+        other: 'GitHubでの主要3言語に{language}が入っている有名な開発者は{n}人です。公開リポジトリのコードに占める{language}の割合が高い順に並べています。',
+      },
+      share: 'コードの{share}%が{language}',
+      shareRepos: {
+        other: '{n}件のリポジトリで{language}を使用',
+      },
+      reposIn: '人気の{language}プロジェクト',
+      knownFor: '主な実績',
+      related: '関連する言語',
+      relatedLead: '{language}を使う有名プログラマーが併用している言語:',
+      asOf: 'GitHubのデータは{date}時点のものです。',
+      method: '算出方法：言語とコードに占める割合は、各開発者の公開リポジトリに対するGitHubの言語統計に基づきます。プロジェクトはスター数の順です。',
+      profileLink: 'プロフィール全体を見る',
+      allLanguages: 'すべてのプログラミング言語',
+      indexTitle: 'プログラミング言語別の有名プログラマー（GitHubデータ）',
+      indexHeading: 'プログラミング言語別の有名プログラマー',
+      indexDescription: {
+        other: 'Rust、Go、C、Python、TypeScriptを使う有名プログラマーは誰？{n}種類のプログラミング言語と、それを使う有名な開発者をGitHubの公開データから紹介します。',
+      },
+      indexIntro: '各言語には、GitHubでの主要3言語にその言語が入っている有名な開発者を、コードに占める割合が高い順に掲載しています。',
+      developerCount: {
+        other: '開発者{n}人',
+      },
+      indexEmpty: '言語ページはビルド時にGitHubのスキャン結果から生成されるため、このビルドでは利用できません。有名な開発者の一覧をご覧ください。',
+      developers: '有名な開発者',
+      languages: 'プログラミング言語',
     },
     markdown: {
       links: 'リンク',

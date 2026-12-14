@@ -25,6 +25,7 @@ export default {
       privacy: 'Chính sách quyền riêng tư',
       cookies: 'Quản lý cookie',
       developers: 'Lập trình viên nổi tiếng',
+      languages: 'Ngôn ngữ lập trình',
       language: 'Ngôn ngữ',
       consent:
         'Tôi dùng Google Analytics để hiểu cách mọi người sử dụng sản phẩm và cải thiện công cụ. Xem thêm',
@@ -109,6 +110,7 @@ export default {
       title: 'Tiêu đề',
       noTitle: 'Không có tiêu đề',
       showIntro: 'Tên và giới thiệu',
+      showCard: 'Ảnh thẻ tech stack',
       showFooter: 'Ghi nguồn ở chân trang',
       badges: 'Huy hiệu kỹ năng',
       show: 'Hiển thị',
@@ -198,6 +200,21 @@ export default {
       source: 'Nguồn: các kho lưu trữ GitHub công khai.',
       sourceDate: 'Nguồn: các kho lưu trữ GitHub công khai, quét ngày {date}.',
       stars: { other: '{n} sao' },
+      languagePages: 'Lập trình viên nổi tiếng dùng',
+    },
+    stackCard: {
+      heading: 'Thẻ tech stack cho mọi README',
+      intro: 'Ảnh hiển thị tech stack của bạn, luôn cập nhật và liên kết về hồ sơ của bạn tại đây. Ảnh được làm mới hằng ngày từ dữ liệu GitHub công khai.',
+      theme: 'Giao diện',
+      themes: {
+        dark: 'Tối',
+        light: 'Sáng',
+        auto: 'Theo hệ thống',
+      },
+      htmlHint: 'Bản HTML tự chuyển giữa thẻ sáng và thẻ tối theo giao diện GitHub của người xem.',
+      copy: 'Sao chép',
+      copied: '✓ Đã sao chép!',
+      previewAlt: 'Thẻ tech stack của {login}',
     },
     gallery: {
       heading: 'Khám phá các lập trình viên nổi tiếng',
@@ -365,6 +382,7 @@ export default {
       },
       byLanguage: 'Lập trình viên nổi tiếng theo ngôn ngữ lập trình',
       langLead: 'Viết {language}:',
+      langHeading: 'Lập trình viên {language} nổi tiếng',
       developer: 'Lập trình viên',
       knownFor: 'Nổi tiếng với',
       langs: 'Ngôn ngữ chính',
@@ -372,6 +390,41 @@ export default {
       updated: 'Dữ liệu GitHub tính đến ngày {date}.',
       method:
         'Cách tính: ngôn ngữ lấy từ thống kê ngôn ngữ của GitHub (tỷ lệ mã nguồn), công nghệ từ tệp khai báo phụ thuộc và các tệp trong kho, dự án được xếp hạng theo số sao.',
+    },
+    languages: {
+      pageTitle: 'Lập trình viên {language} nổi tiếng và các dự án của họ theo GitHub',
+      heading: 'Lập trình viên {language} nổi tiếng',
+      description: {
+        other: '{n} lập trình viên nổi tiếng viết {language}, gồm {names}: mỗi người nổi tiếng với điều gì, tỷ lệ mã {language} trong code của họ và các dự án {language} nổi bật nhất, theo dữ liệu GitHub công khai.',
+      },
+      summary: 'Theo dữ liệu GitHub công khai, những lập trình viên nổi tiếng viết {language} gồm có {names}.',
+      intro: {
+        other: '{n} lập trình viên nổi tiếng có {language} nằm trong ba ngôn ngữ lập trình chính trên GitHub. Thứ tự được xếp theo tỷ lệ mã {language} trong các kho lưu trữ công khai của họ.',
+      },
+      share: '{share}% mã nguồn bằng {language}',
+      shareRepos: {
+        other: '{language} trong {n} kho lưu trữ',
+      },
+      reposIn: 'Dự án {language} nổi bật',
+      knownFor: 'Nổi tiếng với',
+      related: 'Ngôn ngữ liên quan',
+      relatedLead: 'Lập trình viên {language} nổi tiếng cũng viết:',
+      asOf: 'Dữ liệu GitHub tính đến ngày {date}.',
+      method: 'Cách tính: ngôn ngữ và tỷ lệ mã nguồn lấy từ thống kê ngôn ngữ của GitHub cho các kho lưu trữ công khai của từng lập trình viên; dự án được xếp hạng theo số sao.',
+      profileLink: 'Xem hồ sơ đầy đủ',
+      allLanguages: 'Tất cả ngôn ngữ lập trình',
+      indexTitle: 'Lập trình viên nổi tiếng theo ngôn ngữ lập trình, từ GitHub',
+      indexHeading: 'Lập trình viên nổi tiếng theo ngôn ngữ lập trình',
+      indexDescription: {
+        other: 'Những lập trình viên nổi tiếng nào viết Rust, Go, C, Python hay TypeScript? {n} ngôn ngữ lập trình cùng các lập trình viên nổi tiếng sử dụng chúng, theo dữ liệu GitHub công khai.',
+      },
+      indexIntro: 'Mỗi ngôn ngữ liệt kê những lập trình viên nổi tiếng có ngôn ngữ đó trong ba ngôn ngữ chính trên GitHub, xếp theo tỷ lệ của nó trong mã nguồn của họ.',
+      developerCount: {
+        other: '{n} lập trình viên',
+      },
+      indexEmpty: 'Các trang ngôn ngữ được tạo từ kết quả quét GitHub khi build nên không có trong bản build này. Hãy xem danh sách lập trình viên nổi tiếng.',
+      developers: 'Lập trình viên nổi tiếng',
+      languages: 'Ngôn ngữ lập trình',
     },
     markdown: {
       links: 'Liên kết',

@@ -24,6 +24,7 @@ export default {
       privacy: '개인정보 처리방침',
       cookies: '쿠키 설정',
       developers: '유명 개발자',
+      languages: '프로그래밍 언어',
       language: '언어',
       consent:
         '서비스 이용 현황을 파악하고 스캐너를 개선하기 위해 Google Analytics를 사용합니다. 자세히 보기:',
@@ -108,6 +109,7 @@ export default {
       title: '제목',
       noTitle: '제목 없음',
       showIntro: '이름 및 소개',
+      showCard: '기술 스택 카드 이미지',
       showFooter: '푸터 크레딧',
       badges: '기술 배지',
       show: '표시',
@@ -196,6 +198,21 @@ export default {
       source: '출처: GitHub 공개 저장소.',
       sourceDate: '출처: GitHub 공개 저장소({date} 스캔).',
       stars: { other: '스타 {n}개' },
+      languagePages: '언어별 유명 프로그래머:',
+    },
+    stackCard: {
+      heading: '어떤 README에도 넣을 수 있는 기술 스택 카드',
+      intro: '내 기술 스택을 보여 주는 실시간 이미지로, 이 사이트의 프로필로 연결됩니다. GitHub 공개 데이터를 기준으로 매일 갱신됩니다.',
+      theme: '테마',
+      themes: {
+        dark: '다크',
+        light: '라이트',
+        auto: '시스템 설정 따르기',
+      },
+      htmlHint: 'HTML 버전은 보는 사람의 GitHub 테마에 맞춰 라이트/다크 카드를 자동으로 전환합니다.',
+      copy: '복사',
+      copied: '✓ 복사되었습니다!',
+      previewAlt: '{login}의 기술 스택 카드',
     },
     gallery: {
       heading: '유명 개발자 둘러보기',
@@ -363,6 +380,7 @@ export default {
       },
       byLanguage: '프로그래밍 언어별 유명 개발자',
       langLead: '{language} 사용 개발자:',
+      langHeading: '{language} 유명 프로그래머',
       developer: '개발자',
       knownFor: '대표 이력',
       langs: '주요 언어',
@@ -370,6 +388,41 @@ export default {
       updated: 'GitHub 데이터 기준일: {date}.',
       method:
         '산출 방법: 언어는 GitHub 언어 통계(코드 비율), 기술은 의존성 매니페스트와 저장소 파일을 기준으로 하며, 프로젝트는 스타 수 순으로 정렬합니다.',
+    },
+    languages: {
+      pageTitle: '{language} 유명 프로그래머와 대표 프로젝트 (GitHub 데이터 기반)',
+      heading: '{language} 유명 프로그래머',
+      description: {
+        other: '{names} 등 {language} 사용 유명 프로그래머 {n}명. 각자의 대표 이력, 코드 중 {language} 비율, 인기 {language} 프로젝트를 GitHub 공개 데이터로 정리했습니다.',
+      },
+      summary: 'GitHub 공개 데이터에 따르면 {language} 분야의 대표적인 유명 프로그래머로는 {names} 등이 있습니다.',
+      intro: {
+        other: 'GitHub 주요 언어 3개 안에 {language} 언어가 포함된 유명 개발자는 {n}명입니다. 공개 저장소 코드에서 {language} 언어가 차지하는 비율 순으로 정렬했습니다.',
+      },
+      share: '코드의 {share}%가 {language}',
+      shareRepos: {
+        other: '저장소 {n}개에서 {language} 사용',
+      },
+      reposIn: '인기 {language} 프로젝트',
+      knownFor: '대표 이력',
+      related: '관련 언어',
+      relatedLead: '{language} 유명 프로그래머들이 함께 쓰는 언어:',
+      asOf: 'GitHub 데이터 기준일: {date}.',
+      method: '산출 방법: 언어와 코드 비율은 각 개발자의 공개 저장소에 대한 GitHub 언어 통계를 기준으로 하며, 프로젝트는 스타 수 순으로 정렬합니다.',
+      profileLink: '전체 프로필',
+      allLanguages: '모든 프로그래밍 언어',
+      indexTitle: '프로그래밍 언어별 유명 프로그래머 (GitHub 데이터 기반)',
+      indexHeading: '프로그래밍 언어별 유명 프로그래머',
+      indexDescription: {
+        other: 'Rust, Go, C, Python, TypeScript를 쓰는 유명 프로그래머는 누구일까요? 프로그래밍 언어 {n}개와 각 언어를 쓰는 유명 개발자를 GitHub 공개 데이터로 정리했습니다.',
+      },
+      indexIntro: '언어마다 GitHub 주요 언어 3개 안에 해당 언어가 포함된 유명 개발자를, 코드에서 그 언어가 차지하는 비율 순으로 보여 줍니다.',
+      developerCount: {
+        other: '개발자 {n}명',
+      },
+      indexEmpty: '언어 페이지는 빌드 시 GitHub 스캔 결과로 생성되므로 이 빌드에서는 사용할 수 없습니다. 대신 유명 개발자 목록을 확인하세요.',
+      developers: '유명 개발자',
+      languages: '프로그래밍 언어',
     },
     markdown: {
       links: '링크',

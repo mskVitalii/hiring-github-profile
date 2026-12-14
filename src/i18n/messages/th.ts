@@ -24,6 +24,7 @@ export default {
       privacy: 'นโยบายความเป็นส่วนตัว',
       cookies: 'จัดการคุกกี้',
       developers: 'นักพัฒนาชื่อดัง',
+      languages: 'ภาษาโปรแกรม',
       language: 'ภาษา',
       consent:
         'เราใช้ Google Analytics เพื่อทำความเข้าใจการใช้งานและปรับปรุงเครื่องมือ อ่านรายละเอียดได้ที่',
@@ -107,6 +108,7 @@ export default {
       title: 'หัวข้อ',
       noTitle: 'ไม่มีหัวข้อ',
       showIntro: 'ชื่อและประวัติย่อ',
+      showCard: 'รูปการ์ด Tech Stack',
       showFooter: 'เครดิตท้ายหน้า',
       badges: 'แบดจ์ทักษะ',
       show: 'แสดง',
@@ -195,6 +197,21 @@ export default {
       source: 'ที่มา: รีโพสิทอรีสาธารณะบน GitHub',
       sourceDate: 'ที่มา: รีโพสิทอรีสาธารณะบน GitHub สแกนเมื่อ {date}',
       stars: { other: '{n} ดาว' },
+      languagePages: 'โปรแกรมเมอร์ชื่อดังที่เขียน',
+    },
+    stackCard: {
+      heading: 'การ์ด Tech Stack สำหรับ README ใดก็ได้',
+      intro: 'รูปภาพแสดง Tech Stack ของคุณที่อัปเดตอัตโนมัติ พร้อมลิงก์กลับมายังโปรไฟล์ของคุณที่นี่ รีเฟรชทุกวันจากข้อมูลสาธารณะบน GitHub',
+      theme: 'ธีม',
+      themes: {
+        dark: 'มืด',
+        light: 'สว่าง',
+        auto: 'ตามระบบ',
+      },
+      htmlHint: 'เวอร์ชัน HTML จะสลับการ์ดสีสว่างและสีมืดตามธีม GitHub ของผู้ชม',
+      copy: 'คัดลอก',
+      copied: '✓ คัดลอกแล้ว!',
+      previewAlt: 'การ์ด Tech Stack ของ {login}',
     },
     gallery: {
       heading: 'สำรวจนักพัฒนาชื่อดัง',
@@ -362,6 +379,7 @@ export default {
       },
       byLanguage: 'นักพัฒนาชื่อดังแยกตามภาษาโปรแกรม',
       langLead: 'เขียน {language}:',
+      langHeading: 'โปรแกรมเมอร์ {language} ชื่อดัง',
       developer: 'นักพัฒนา',
       knownFor: 'ผลงานเด่น',
       langs: 'ภาษาหลัก',
@@ -369,6 +387,41 @@ export default {
       updated: 'ข้อมูล GitHub ณ วันที่ {date}',
       method:
         'วิธีการคำนวณ: ภาษามาจากสถิติภาษาของ GitHub (สัดส่วนโค้ด) เทคโนโลยีมาจากไฟล์ dependency และไฟล์ในรีโพสิทอรี ส่วนโปรเจกต์เรียงตามจำนวนดาว',
+    },
+    languages: {
+      pageTitle: 'โปรแกรมเมอร์ {language} ชื่อดังและโปรเจกต์ของพวกเขาจาก GitHub',
+      heading: 'โปรแกรมเมอร์ {language} ชื่อดัง',
+      description: {
+        other: 'โปรแกรมเมอร์ชื่อดัง {n} คนที่เขียน {language} เช่น {names} แต่ละคนเป็นที่รู้จักจากอะไร โค้ด {language} มีสัดส่วนเท่าไร และโปรเจกต์ {language} ยอดนิยม จากข้อมูลสาธารณะบน GitHub',
+      },
+      summary: 'จากข้อมูลสาธารณะบน GitHub โปรแกรมเมอร์ชื่อดังที่เขียน {language} ได้แก่ {names}',
+      intro: {
+        other: 'นักพัฒนาชื่อดัง {n} คนมี {language} เป็นหนึ่งในสามภาษาโปรแกรมหลักบน GitHub เรียงตามสัดส่วนของ {language} ในโค้ดของรีโพสิทอรีสาธารณะ',
+      },
+      share: 'โค้ด {share}% เป็น {language}',
+      shareRepos: {
+        other: '{language} ใน {n} รีโพสิทอรี',
+      },
+      reposIn: 'โปรเจกต์ {language} ยอดนิยม',
+      knownFor: 'ผลงานเด่น',
+      related: 'ภาษาที่เกี่ยวข้อง',
+      relatedLead: 'โปรแกรมเมอร์ {language} ชื่อดังยังเขียนภาษาเหล่านี้ด้วย:',
+      asOf: 'ข้อมูล GitHub ณ วันที่ {date}',
+      method: 'วิธีการคำนวณ: ภาษาและสัดส่วนโค้ดมาจากสถิติภาษาของ GitHub สำหรับรีโพสิทอรีสาธารณะของนักพัฒนาแต่ละคน ส่วนโปรเจกต์เรียงตามจำนวนดาว',
+      profileLink: 'ดูโปรไฟล์เต็ม',
+      allLanguages: 'ภาษาโปรแกรมทั้งหมด',
+      indexTitle: 'โปรแกรมเมอร์ชื่อดังแยกตามภาษาโปรแกรมจาก GitHub',
+      indexHeading: 'โปรแกรมเมอร์ชื่อดังแยกตามภาษาโปรแกรม',
+      indexDescription: {
+        other: 'โปรแกรมเมอร์ชื่อดังคนไหนเขียน Rust, Go, C, Python หรือ TypeScript? รวม {n} ภาษาโปรแกรมพร้อมนักพัฒนาชื่อดังที่ใช้ภาษานั้น จากข้อมูลสาธารณะบน GitHub',
+      },
+      indexIntro: 'แต่ละภาษาแสดงนักพัฒนาชื่อดังที่มีภาษานั้นเป็นหนึ่งในสามภาษาหลักบน GitHub เรียงตามสัดส่วนของภาษานั้นในโค้ด',
+      developerCount: {
+        other: 'นักพัฒนา {n} คน',
+      },
+      indexEmpty: 'หน้าภาษาสร้างจากผลสแกน GitHub ระหว่าง build จึงไม่มีใน build นี้ ดูรายชื่อนักพัฒนาชื่อดังแทนได้',
+      developers: 'นักพัฒนาชื่อดัง',
+      languages: 'ภาษาโปรแกรม',
     },
     markdown: {
       links: 'ลิงก์',
