@@ -1,6 +1,8 @@
 ---
-import App from '../components/App';
-import Layout from '../layouts/Layout.astro';
+// Gallery profiles are normally prerendered by [login].astro (prerendered
+// routes win over this one); this route renders everyone else, and gallery
+// profiles whose build-time scan failed.
+import ProfileView from '../components/ProfileView.astro';
 import { findGalleryProfile } from '../lib/gallery';
 import {
   getProfileScan,
@@ -66,61 +68,6 @@ if (!isValidUsername) {
   }
 }
 
-const displayName = user?.name?.trim() || user?.login || rawUsername;
-const topSkills = (initialResult?.categories ?? [])
-  .flatMap((c) => c.skills.slice(0, c.id === 'languages' ? 4 : 2))
-  .slice(0, 8)
-  .map((s) => s.name);
-const title = topSkills.length
-  ? `${displayName} tech stack: ${topSkills.slice(0, 3).join(', ')} | GitHub Skills Scanner`
-  : `${displayName} - GitHub Skills Scanner`;
-
-const intro = user?.bio?.trim() ? `${displayName}: ${user.bio.trim()}.` : `${displayName} on GitHub.`;
-const description = topSkills.length
-  ? `${intro} Skills detected from ${initialResult!.totalRepos} public repositories: ${topSkills.join(', ')}. Generate a recruiter-ready README.`
-  : `Open ${displayName} in Hiring GitHub Profile to scan public repositories and generate a recruiter-ready skills summary. Analyze languages, frameworks, and tooling from public repositories.`;
-
-const gallery = findGalleryProfile(rawUsername);
-const profileData = user
-  ? {
-      '@context': 'https://schema.org',
-      '@type': 'ProfilePage',
-      name: title,
-      url: new URL(Astro.url.pathname, Astro.site).toString(),
-      mainEntity: {
-        '@type': 'Person',
-        name: displayName,
-        alternateName: user.login,
-        description: user.bio ?? gallery?.tagline,
-        image: user.avatar_url,
-        url: user.html_url,
-        sameAs: [user.html_url, gallery?.youtube?.url, gallery?.link?.url].filter(Boolean),
-        ...(topSkills.length ? { knowsAbout: topSkills } : {}),
-      },
-    }
-  : undefined;
-
-const breadcrumbs = user
-  ? {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'GitHub Skills Scanner', item: Astro.site?.toString() },
-        { '@type': 'ListItem', position: 2, name: displayName },
-      ],
-    }
-  : undefined;
 ---
 
-<Layout
-  title={title}
-  description={description}
-  structuredData={[profileData, breadcrumbs].filter((d): d is NonNullable<typeof d> => Boolean(d))}
-  ogProfile={user ? { username: user.login } : undefined}
->
-  <script is:inline>
-    const bodyElement = document.querySelector('body');
-    window.__BASE_URL__ = bodyElement?.getAttribute('data-base-url') || '/';
-  </script>
-  <App client:idle initialResult={initialResult} />
-</Layout>
+<ProfileView rawUsername={rawUsername} user={user} initialResult={initialResult} />

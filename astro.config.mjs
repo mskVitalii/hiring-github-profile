@@ -20,6 +20,12 @@ const buildTime = new Date().toISOString();
 const galleryUrls = new Set(galleryPages);
 
 const enableSentry = process.env.ENABLE_SENTRY === 'true';
+if (enableSentry) {
+  // The sentry CLI runs in-process for every upload step of every build pass
+  // and, on Vercel, its own telemetry SDK adds a SIGTERM listener each time
+  // (MaxListenersExceededWarning). Plugin telemetry is off already.
+  process.env.SENTRY_CLI_NO_TELEMETRY ??= '1';
+}
 
 /** Drop public .map files after every Sentry upload pass has finished */
 function removeClientSourcemaps() {
@@ -71,7 +77,10 @@ export default defineConfig({
               // second upload pass re-reads server chunks the adapter copied
               // into .vercel/output without maps, plus traced node_modules,
               // producing "no sourcemap found" warnings.
-              assets: ['./dist/**/*'],
+              // Astro 7 builds the prerender environment first, into the dot
+              // directory dist/server/.prerender, which `**` doesn't match:
+              // that pass found nothing ("Didn't find any matching sources")
+              assets: ['./dist/**/*', './dist/server/.prerender/**/*'],
               // Deleting after each pass makes the next pass see mapless
               // chunks; public client maps are removed once in build:done
               filesToDeleteAfterUpload: [],
