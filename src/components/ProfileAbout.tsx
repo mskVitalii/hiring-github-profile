@@ -1,5 +1,5 @@
-import { formatNumber } from '../i18n';
-import { useLocale, useStrings, type Dictionary } from '../i18n/react';
+import { fmt, plural } from '../i18n';
+import { useI18n } from '../i18n/react';
 import { profileFacts } from '../lib/profileFacts';
 import {
   displayName,
@@ -9,53 +9,27 @@ import {
 } from '../lib/profileText';
 import type { ScanResult } from '../lib/types';
 
-interface Strings {
-  about: (name: string) => string;
-  projects: string;
-  faq: string;
-  source: (date: string | undefined) => string;
-  stars: string;
-}
-
-const STRINGS = {
-  en: {
-    about: (name) => `About ${name}`,
-    projects: 'Popular projects',
-    faq: 'Questions and answers',
-    source: (date) =>
-      `Source: public GitHub repositories${date ? `, scanned on ${date}` : ''}.`,
-    stars: 'stars',
-  },
-  ru: {
-    about: (name) => `Кратко: ${name}`,
-    projects: 'Популярные проекты',
-    faq: 'Вопросы и ответы',
-    source: (date) =>
-      `Источник: публичные репозитории GitHub${date ? `, данные на ${date}` : ''}.`,
-    stars: 'звёзд',
-  },
-} satisfies Dictionary<Strings>;
-
 const card = 'w-full max-w-3xl mx-auto rounded-lg border border-gh-border bg-gh-bg-secondary p-4 sm:p-5';
 
 /** Plain-language summary of a profile: readable, quotable, crawlable */
 export function ProfileSummary({ result }: { result: ScanResult }) {
-  const locale = useLocale();
-  const s = useStrings(STRINGS);
+  const i18n = useI18n();
+  const s = i18n.m.about;
   const facts = profileFacts(result);
+  const date = formatDay(facts.scannedAt, i18n.locale);
 
   return (
     <section aria-labelledby='profile-about' className={`${card} space-y-2`}>
       <h2 id='profile-about' className='text-base font-semibold text-gh-text'>
-        {s.about(displayName(facts, locale))}
+        {fmt(s.about, { name: displayName(facts, i18n) })}
       </h2>
-      {summaryParagraphs(facts, locale).map((text) => (
+      {summaryParagraphs(facts, i18n).map((text) => (
         <p key={text} className='text-sm text-gh-text-secondary leading-relaxed'>
           {text}
         </p>
       ))}
       <p className='text-xs text-gh-text-secondary/80'>
-        {s.source(formatDay(facts.scannedAt, locale))}
+        {date ? fmt(s.sourceDate, { date }) : s.source}
       </p>
     </section>
   );
@@ -63,10 +37,10 @@ export function ProfileSummary({ result }: { result: ScanResult }) {
 
 /** Popular repositories and an FAQ (also emitted as FAQPage JSON-LD) */
 export function ProfileDetails({ result }: { result: ScanResult }) {
-  const locale = useLocale();
-  const s = useStrings(STRINGS);
+  const i18n = useI18n();
+  const s = i18n.m.about;
   const facts = profileFacts(result);
-  const faq = profileFaq(facts, locale);
+  const faq = profileFaq(facts, i18n);
 
   return (
     <div className='space-y-6'>
@@ -89,7 +63,7 @@ export function ProfileDetails({ result }: { result: ScanResult }) {
                 {repo.stars > 0 && (
                   <span className='text-gh-text-secondary'>
                     {' '}
-                    · ★ {formatNumber(locale, repo.stars)} {s.stars}
+                    · ★ {plural(i18n.locale, repo.stars, s.stars)}
                   </span>
                 )}
                 {repo.description && (

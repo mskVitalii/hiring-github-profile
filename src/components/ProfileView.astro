@@ -1,7 +1,8 @@
 ---
 import App from './App';
 import Layout from '../layouts/Layout.astro';
-import { LOCALE_TAGS, localePath, type Locale } from '../i18n';
+import { fmt, htmlLang, localePath, type Locale } from '../i18n';
+import { getMessages } from '../i18n/messages';
 import { findGalleryProfile } from '../lib/gallery';
 import { localizeProfile } from '../lib/gallery.i18n';
 import { profileFacts } from '../lib/profileFacts';
@@ -14,13 +15,16 @@ interface Props {
   rawUsername: string;
   user: Pick<GitHubUser, 'login' | 'name' | 'bio' | 'avatar_url' | 'html_url'> | null;
   initialResult: ScanResult | null;
+  /** A prerendered /<login>.md exists for this page */
+  markdown?: boolean;
 }
 
-const { locale, rawUsername, user, initialResult } = Astro.props;
-const ru = locale === 'ru';
+const { locale, rawUsername, user, initialResult, markdown = false } = Astro.props;
+const { app: messages, site: t } = getMessages(locale);
+const i18n = { locale, m: messages };
 const site = Astro.site!;
 const gallery = findGalleryProfile(rawUsername);
-const localGallery = gallery ? localizeProfile(gallery, locale) : undefined;
+const localGallery = gallery ? localizeProfile(gallery, messages.gallery) : undefined;
 const facts = initialResult ? profileFacts(initialResult) : null;
 
 const displayName = localGallery?.name || user?.name?.trim() || user?.login || rawUsername;
@@ -30,24 +34,20 @@ const topSkills = (initialResult?.categories ?? [])
   .map((s) => s.name);
 
 const title = topSkills.length
-  ? ru
-    ? `${displayName}: стек технологий — ${topSkills.slice(0, 3).join(', ')} | GitHub Skills Scanner`
-    : `${displayName} tech stack: ${topSkills.slice(0, 3).join(', ')} | GitHub Skills Scanner`
-  : `${displayName} — GitHub Skills Scanner`;
+  ? fmt(t.profilePage.title, { name: displayName, skills: topSkills.slice(0, 3).join(', ') })
+  : fmt(t.profilePage.titleNoSkills, { name: displayName });
 
 // The summary's first sentences read well as a meta description
-const summary = facts ? summaryParagraphs(facts, locale).join(' ') : '';
+const summary = facts ? summaryParagraphs(facts, i18n).join(' ') : '';
 const description = summary
   ? summary.length > 300
     ? `${summary.slice(0, 297).replace(/\s+\S*$/, '')}…`
     : summary
-  : ru
-    ? `Откройте профиль ${displayName} в Hiring GitHub Profile: сканирование публичных репозиториев, языки, фреймворки и инструменты, README для рекрутеров.`
-    : `Open ${displayName} in Hiring GitHub Profile to scan public repositories and generate a recruiter-ready skills summary. Analyze languages, frameworks, and tooling from public repositories.`;
+  : fmt(t.profilePage.description, { name: displayName });
 
 const pagePath = `/${user?.login ?? rawUsername}`;
 const pageUrl = new URL(localePath(locale, pagePath), site).toString();
-const faq = facts ? profileFaq(facts, locale) : [];
+const faq = facts ? profileFaq(facts, i18n) : [];
 
 const profileData = user
   ? {
@@ -55,7 +55,7 @@ const profileData = user
       '@type': 'ProfilePage',
       name: title,
       url: pageUrl,
-      inLanguage: LOCALE_TAGS[locale],
+      inLanguage: htmlLang(locale),
       ...(facts?.scannedAt ? { dateModified: facts.scannedAt } : {}),
       isBasedOn: user.html_url,
       mainEntity: {
@@ -86,7 +86,7 @@ const faqData = faq.length
   ? {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
-      inLanguage: LOCALE_TAGS[locale],
+      inLanguage: htmlLang(locale),
       mainEntity: faq.map((entry) => ({
         '@type': 'Question',
         name: entry.question,
@@ -105,7 +105,7 @@ const breadcrumbs = user
           ? [{
               '@type': 'ListItem',
               position: 2,
-              name: ru ? 'Известные разработчики' : 'Famous developers',
+              name: t.profilePage.breadcrumbDevelopers,
               item: new URL(localePath(locale, '/developers'), site).toString(),
             }]
           : []),
@@ -122,12 +122,12 @@ const breadcrumbs = user
   description={description}
   structuredData={[profileData, faqData, breadcrumbs].filter((d): d is NonNullable<typeof d> => Boolean(d))}
   ogProfile={user ? { username: user.login } : undefined}
-  markdownPath={facts && gallery ? localePath(locale, `/${gallery.login}.md`) : undefined}
+  markdownPath={markdown && gallery ? localePath(locale, `/${gallery.login}.md`) : undefined}
   noindex={Astro.response.status === 404}
 >
   <script is:inline>
     const bodyElement = document.querySelector('body');
     window.__BASE_URL__ = bodyElement?.getAttribute('data-base-url') || '/';
   </script>
-  <App client:idle initialResult={initialResult} locale={locale} initialPath={pagePath} />
+  <App client:idle initialResult={initialResult} locale={locale} messages={messages} initialPath={pagePath} />
 </Layout>

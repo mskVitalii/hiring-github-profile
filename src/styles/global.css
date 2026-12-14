@@ -34,5 +34,9 @@ select.gh-select {
   background-repeat: no-repeat;
   background-position: right 0.5rem center;
   background-size: 0.875rem;
-  padding-right: 1.75rem;
+  padding-inline-end: 1.75rem;
+}
+
+[dir='rtl'] select.gh-select {
+  background-position: left 0.5rem center;
 }

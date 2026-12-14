@@ -1,33 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useStrings, type Dictionary } from '../i18n/react';
+import { useMessages } from '../i18n/react';
 import { logScanClick } from '../lib/logger';
 import GitHubLoginButton from './GitHubLoginButton';
 import { TokenInput } from './TokenInput';
 
-interface Strings {
-  placeholder: string;
-  inputLabel: string;
-  scan: string;
-  scanning: string;
-  includeArchived: string;
-}
-
-const STRINGS = {
-  en: {
-    placeholder: 'Username or GitHub URL',
-    inputLabel: 'GitHub username or URL',
-    scan: 'Scan',
-    scanning: 'Scanning…',
-    includeArchived: 'Include archived repositories',
-  },
-  ru: {
-    placeholder: 'Имя пользователя или ссылка на GitHub',
-    inputLabel: 'Имя пользователя GitHub или ссылка',
-    scan: 'Сканировать',
-    scanning: 'Сканирование…',
-    includeArchived: 'Учитывать архивные репозитории',
-  },
-} satisfies Dictionary<Strings>;
 
 interface Props {
   onSearch: (username: string) => void;
@@ -56,7 +32,7 @@ export default function SearchBar({
   isAuthLoading = false,
   initialValue = '',
 }: Props) {
-  const s = useStrings(STRINGS);
+  const s = useMessages('search');
   const [input, setInput] = useState(initialValue);
 
   useEffect(() => {
@@ -84,6 +60,8 @@ export default function SearchBar({
           disabled={isLoading}
           className='flex-1 px-4 py-3 rounded-lg bg-gh-bg-secondary border border-gh-border text-gh-text placeholder:text-gh-text-secondary focus:outline-none focus:border-gh-accent focus:ring-1 focus:ring-gh-accent transition-colors disabled:opacity-50'
           aria-label={s.inputLabel}
+          // Usernames and URLs are left-to-right, even on RTL pages
+          dir='auto'
         />
         <button
           type='submit'

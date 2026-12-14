@@ -1,4 +1,5 @@
 import type { Locale } from '../i18n';
+import { getAppMessages } from '../i18n/messages';
 import { galleryAvatar, type GalleryProfile } from './gallery';
 import { localizedGallery } from './gallery.i18n';
 import { profileFacts, type ProfileFacts } from './profileFacts';
@@ -20,7 +21,7 @@ export interface DeveloperGroup {
 export async function developerGroups(locale: Locale): Promise<DeveloperGroup[]> {
   const scans = await scanGalleryForPrerender();
   const facts = new Map(scans.map((s) => [s.user.login.toLowerCase(), profileFacts(s)]));
-  return localizedGallery(locale).map((group) => ({
+  return localizedGallery(getAppMessages(locale).gallery).map((group) => ({
     title: group.title,
     developers: group.profiles.map((profile) => ({
       profile,

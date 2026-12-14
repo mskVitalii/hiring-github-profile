@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import App from './App';
 import { localePath, type Locale } from '../i18n';
+import { getMessages } from '../i18n/messages';
 import { localizedGallery } from '../lib/gallery.i18n';
 
 interface Props {
@@ -9,13 +10,14 @@ interface Props {
 }
 
 const { locale } = Astro.props;
+const { app: messages, site } = getMessages(locale);
 
 // The gallery as an ItemList: tells crawlers what the linked profile pages are
 const galleryList = {
   '@context': 'https://schema.org',
   '@type': 'ItemList',
-  name: locale === 'ru' ? 'Стек технологий известных разработчиков' : 'Tech stacks of famous developers',
-  itemListElement: localizedGallery(locale)
+  name: site.home.galleryList,
+  itemListElement: localizedGallery(messages.gallery)
     .flatMap((group) => group.profiles)
     .map((profile, index) => ({
       '@type': 'ListItem',
@@ -31,5 +33,5 @@ const galleryList = {
     const bodyElement = document.querySelector('body');
     window.__BASE_URL__ = bodyElement?.getAttribute('data-base-url') || '/';
   </script>
-  <App client:idle locale={locale} initialPath='/' />
+  <App client:idle locale={locale} messages={messages} initialPath='/' />
 </Layout>

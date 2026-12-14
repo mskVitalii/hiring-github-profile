@@ -1,14 +1,11 @@
-import { localePath, type Locale } from '../i18n';
+import { fmt, localePath } from '../i18n';
+import { useI18n } from '../i18n/react';
 import { galleryAvatar } from '../lib/gallery';
 import { localizedGallery } from '../lib/gallery.i18n';
 
-const HEADING: Record<Locale, string> = {
-  en: 'Explore famous developers',
-  ru: 'Стек известных разработчиков',
-};
-
 /** Curated profiles; each card links to its prerendered page */
-export default function Gallery({ locale = 'en' }: { locale?: Locale }) {
+export default function Gallery() {
+  const { locale, m } = useI18n();
 
   return (
     <section
@@ -17,11 +14,11 @@ export default function Gallery({ locale = 'en' }: { locale?: Locale }) {
     >
       <div className='text-center'>
         <h2 id='gallery-heading' className='text-xl font-semibold text-gh-text'>
-          {HEADING[locale]}
+          {m.gallery.heading}
         </h2>
       </div>
 
-      {localizedGallery(locale).map((group) => (
+      {localizedGallery(m.gallery).map((group) => (
         <div key={group.title}>
           <h3
             className={`text-xs font-semibold text-gh-text-secondary uppercase tracking-wide mb-3 ${group.centered ? 'text-center' : ''}`}
@@ -64,18 +61,17 @@ export default function Gallery({ locale = 'en' }: { locale?: Locale }) {
                   </span>
                 </a>
                 {(p.youtube || p.link) && (
-                  <div className='flex flex-wrap gap-x-3 px-2.5 pb-2 -mt-1 pl-[3.875rem] text-xs'>
+                  <div className='flex flex-wrap gap-x-3 px-2.5 pb-2 -mt-1 ps-[3.875rem] text-xs'>
                     {p.youtube && (
                       <a
                         href={p.youtube.url}
                         target='_blank'
                         rel='noopener noreferrer'
                         className='text-gh-text-secondary hover:text-gh-red'
-                        aria-label={
-                          locale === 'ru'
-                            ? `${p.name} на YouTube, ${p.youtube.subscribers} подписчиков`
-                            : `${p.name} on YouTube, ${p.youtube.subscribers} subscribers`
-                        }
+                        aria-label={fmt(m.gallery.youtube, {
+                          name: p.name,
+                          subscribers: p.youtube.subscribers,
+                        })}
                       >
                         ▶ YouTube · {p.youtube.subscribers}
                       </a>

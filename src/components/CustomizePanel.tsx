@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { categoryName } from '../lib/profileText';
-import { useLocale, useStrings, type Dictionary } from '../i18n/react';
+import { fmt } from '../i18n';
+import { useI18n } from '../i18n/react';
 import { CATALOG, CATEGORIES, findTech, type CategoryId } from '../lib/catalog';
 import {
   DEFAULT_SETTINGS,
@@ -15,161 +16,6 @@ interface Props {
   onCustomSkillsChange: (next: CustomSkill[]) => void;
 }
 
-const STRINGS = {
-  en: {
-    heading: 'Customize README',
-    reset: 'Reset',
-    header: 'Header',
-    title: 'Title',
-    noTitle: 'No title',
-    showIntro: 'Name & bio',
-    showFooter: 'Footer credit',
-    badges: 'Skill badges',
-    show: 'Show',
-    style: 'Style',
-    badgeStyles: {
-      'flat-square': 'Flat square',
-      flat: 'Flat',
-      'for-the-badge': 'For the badge',
-      plastic: 'Plastic',
-    },
-    languageSuffix: 'Language suffix',
-    frameworkLanguages: {
-      auto: 'Auto — React (TS)',
-      always: 'Always — Django (Python)',
-      never: 'Never',
-    },
-    minRepos: 'Min repos',
-    projects: 'Projects',
-    group: 'Group',
-    groupBy: {
-      project: 'Each project once',
-      skill: 'Under each skill',
-      none: 'Hide projects',
-    },
-    layout: 'Layout',
-    layouts: { list: 'List', table: 'Table' },
-    sort: 'Sort',
-    sorts: {
-      composite: 'Demo → Stars → Date',
-      stars: 'Stars',
-      updated: 'Last push',
-    },
-    limit: 'Limit',
-    all: 'All',
-    projectDetails: 'Project details',
-    showStack: 'Stack',
-    showDescription: 'Description',
-    showStars: 'Stars',
-    showDemo: 'Demo link',
-    showTopics: 'Topics',
-    showArchivedBadge: 'Archived badge',
-    skipArchived: 'Skip archived repos',
-    addSkill: 'Add a skill',
-    skillPlaceholder: 'e.g. Kafka, Figma',
-    skillName: 'Skill name',
-    skillCategory: 'Skill category',
-    autoCategory: 'Auto category',
-    add: 'Add',
-    remove: (name: string) => `Remove ${name}`,
-  },
-  ru: {
-    heading: 'Настройка README',
-    reset: 'Сбросить',
-    header: 'Шапка',
-    title: 'Заголовок',
-    noTitle: 'Без заголовка',
-    showIntro: 'Имя и био',
-    showFooter: 'Ссылка на сервис в подвале',
-    badges: 'Бейджи навыков',
-    show: 'Показывать',
-    style: 'Стиль',
-    badgeStyles: {
-      'flat-square': 'Flat square',
-      flat: 'Flat',
-      'for-the-badge': 'For the badge',
-      plastic: 'Plastic',
-    },
-    languageSuffix: 'Язык в скобках',
-    frameworkLanguages: {
-      auto: 'Авто — React (TS)',
-      always: 'Всегда — Django (Python)',
-      never: 'Никогда',
-    },
-    minRepos: 'Мин. репозиториев',
-    projects: 'Проекты',
-    group: 'Группировка',
-    groupBy: {
-      project: 'Каждый проект один раз',
-      skill: 'Под каждым навыком',
-      none: 'Скрыть проекты',
-    },
-    layout: 'Вид',
-    layouts: { list: 'Список', table: 'Таблица' },
-    sort: 'Сортировка',
-    sorts: {
-      composite: 'Демо → Звёзды → Дата',
-      stars: 'Звёзды',
-      updated: 'Последний push',
-    },
-    limit: 'Лимит',
-    all: 'Все',
-    projectDetails: 'Детали проектов',
-    showStack: 'Стек',
-    showDescription: 'Описание',
-    showStars: 'Звёзды',
-    showDemo: 'Ссылка на демо',
-    showTopics: 'Темы',
-    showArchivedBadge: 'Бейдж «архив»',
-    skipArchived: 'Пропускать архивные репозитории',
-    addSkill: 'Добавить навык',
-    skillPlaceholder: 'например, Kafka, Figma',
-    skillName: 'Название навыка',
-    skillCategory: 'Категория навыка',
-    autoCategory: 'Категория автоматически',
-    add: 'Добавить',
-    remove: (name: string) => `Удалить ${name}`,
-  },
-} satisfies Dictionary<{
-  heading: string;
-  reset: string;
-  header: string;
-  title: string;
-  noTitle: string;
-  showIntro: string;
-  showFooter: string;
-  badges: string;
-  show: string;
-  style: string;
-  badgeStyles: Record<MarkdownSettings['badgeStyle'], string>;
-  languageSuffix: string;
-  frameworkLanguages: Record<MarkdownSettings['frameworkLanguage'], string>;
-  minRepos: string;
-  projects: string;
-  group: string;
-  groupBy: Record<MarkdownSettings['groupBy'], string>;
-  layout: string;
-  layouts: Record<MarkdownSettings['layout'], string>;
-  sort: string;
-  sorts: Record<MarkdownSettings['sort'], string>;
-  limit: string;
-  all: string;
-  projectDetails: string;
-  showStack: string;
-  showDescription: string;
-  showStars: string;
-  showDemo: string;
-  showTopics: string;
-  showArchivedBadge: string;
-  skipArchived: string;
-  addSkill: string;
-  skillPlaceholder: string;
-  skillName: string;
-  skillCategory: string;
-  autoCategory: string;
-  add: string;
-  remove: (name: string) => string;
-}>;
 
 const inputClass =
   'h-7 rounded border border-gh-border bg-gh-bg px-2 text-xs text-gh-text focus:outline-none focus:ring-1 focus:ring-gh-accent';
@@ -196,8 +42,8 @@ export default function CustomizePanel({
   customSkills,
   onCustomSkillsChange,
 }: Props) {
-  const s = useStrings(STRINGS);
-  const locale = useLocale();
+  const i18n = useI18n();
+  const s = i18n.m.customize;
   const [newSkill, setNewSkill] = useState('');
   const [newCategory, setNewCategory] = useState<CategoryId | ''>('');
 
@@ -371,7 +217,7 @@ export default function CustomizePanel({
             <option value=''>{s.autoCategory}</option>
             {CATEGORIES.map((c) => (
               <option key={c.id} value={c.id}>
-                {categoryName(c.name, locale)}
+                {categoryName(c.name, i18n)}
               </option>
             ))}
           </select>
@@ -391,7 +237,7 @@ export default function CustomizePanel({
             {skill.name}
             <button
               type='button'
-              aria-label={s.remove(skill.name)}
+              aria-label={fmt(s.remove, { name: skill.name })}
               onClick={() =>
                 onCustomSkillsChange(customSkills.filter((s) => s !== skill))
               }

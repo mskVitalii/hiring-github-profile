@@ -1,145 +1,108 @@
-import { formatNumber, LOCALE_TAGS, pluralRu, type Locale } from '../i18n';
-import { localizeProfile } from './gallery.i18n';
+import { fmt, formatList, formatMonth, LOCALE_TAGS, plural } from '../i18n';
+import type { I18n } from '../i18n/react';
 import { findGalleryProfile } from './gallery';
+import { localizeProfile } from './gallery.i18n';
 import type { LanguageFact, ProfileFacts, RepoFact } from './profileFacts';
 
 /**
  * Human-readable sentences about a developer, per locale. Written to be quoted
  * as-is (by people and by AI assistants): each sentence stands on its own,
- * names the person and the source, and avoids pronouns.
+ * names the person and the source, and avoids pronouns. The templates live in
+ * each locale's messages (`profile`), so word order and case are the
+ * translator's call; this file only decides which sentences to say.
  */
 
-const CATEGORY_RU: Record<string, string> = {
-  Languages: 'Языки',
-  Frontend: 'Фронтенд',
-  Backend: 'Бэкенд',
-  'Mobile & Desktop': 'Мобильные и десктоп',
-  Databases: 'Базы данных',
-  'DevOps & Cloud': 'DevOps и облака',
-  'ML & AI': 'ML и ИИ',
-  Testing: 'Тестирование',
-  'Tools & Infrastructure': 'Инструменты и инфраструктура',
-  Other: 'Другое',
-};
+export { formatDay, formatMonth } from '../i18n';
 
-export function categoryName(name: string, locale: Locale): string {
-  return locale === 'ru' ? (CATEGORY_RU[name] ?? name) : name;
-}
-
-// "декабрь 2026 г." → "декабрь 2026": the abbreviation's dot doubles up at a sentence end
-const YEAR_SUFFIX = /\s?г\.$/;
-
-export function formatMonth(iso: string | undefined, locale: Locale): string | undefined {
-  if (!iso) return undefined;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return undefined;
-  // UTC: the same text on the server and in the browser (no hydration mismatch)
-  return new Intl.DateTimeFormat(LOCALE_TAGS[locale], {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date).replace(YEAR_SUFFIX, '');
-}
-
-export function formatDay(iso: string | undefined, locale: Locale): string | undefined {
-  if (!iso) return undefined;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return undefined;
-  return new Intl.DateTimeFormat(LOCALE_TAGS[locale], {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date).replace(YEAR_SUFFIX, '');
-}
-
-function list(items: string[], locale: Locale): string {
-  return new Intl.ListFormat(LOCALE_TAGS[locale], { type: 'conjunction' }).format(items);
-}
-
-function languageLabel(l: LanguageFact, locale: Locale): string {
-  if (l.share !== undefined) {
-    return locale === 'ru' ? `${l.name} (${l.share}% кода)` : `${l.name} (${l.share}% of code)`;
-  }
-  return l.name;
-}
-
-function repoCount(n: number, locale: Locale): string {
-  return locale === 'ru'
-    ? `${formatNumber(locale, n)} ${pluralRu(n, ['публичный репозиторий', 'публичных репозитория', 'публичных репозиториев'])}`
-    : `${formatNumber(locale, n)} public ${n === 1 ? 'repository' : 'repositories'}`;
-}
-
-function starCount(n: number, locale: Locale): string {
-  return locale === 'ru'
-    ? `${formatNumber(locale, n)} ${pluralRu(n, ['звезда', 'звезды', 'звёзд'])}`
-    : `${formatNumber(locale, n)} ${n === 1 ? 'star' : 'stars'}`;
+export function categoryName(name: string, { m }: Pick<I18n, 'm'>): string {
+  return m.categories[name] ?? name;
 }
 
 /** "Creator of Linux and Git", localized */
-export function knownFor(f: ProfileFacts, locale: Locale): string | undefined {
+export function knownFor(f: ProfileFacts, { m }: Pick<I18n, 'm'>): string | undefined {
   const profile = findGalleryProfile(f.login);
-  return profile ? localizeProfile(profile, locale).tagline : f.knownFor;
+  return profile ? localizeProfile(profile, m.gallery).tagline : f.knownFor;
 }
 
-export function displayName(f: ProfileFacts, locale: Locale): string {
+export function displayName(f: ProfileFacts, { m }: Pick<I18n, 'm'>): string {
   const profile = findGalleryProfile(f.login);
-  return profile ? localizeProfile(profile, locale).name : f.name;
+  return profile ? localizeProfile(profile, m.gallery).name : f.name;
 }
 
-function repoLine(r: RepoFact, locale: Locale): string {
-  const stars = r.stars ? ` — ${starCount(r.stars, locale)}` : '';
-  const desc = r.description ? `: ${r.description.trim().replace(/\s+/g, ' ')}` : '';
-  return `${r.name}${stars}${desc}`;
+/**
+ * "Creator of Linux" → "creator of Linux" for use mid-sentence, but only when
+ * the tagline starts with a translated word: "PyTorch co-creator" or
+ * "Redux, React core" keep their product names as written.
+ */
+function lowerFirst(text: string, f: ProfileFacts, { locale }: Pick<I18n, 'locale'>): string {
+  const english = findGalleryProfile(f.login)?.tagline ?? f.knownFor ?? '';
+  const firstWord = (s: string) => s.split(/[\s,]/)[0];
+  const word = firstWord(text);
+  if (word === firstWord(english)) return text;
+  // Only a capitalized word: leave acronyms (AI, ML) and mixed case (iOS) alone
+  if (word.length < 2 || word.slice(1) !== word.slice(1).toLocaleLowerCase(LOCALE_TAGS[locale])) {
+    return text;
+  }
+  return text[0].toLocaleLowerCase(LOCALE_TAGS[locale]) + text.slice(1);
+}
+
+function taglineVars(f: ProfileFacts, i18n: I18n): Record<string, string> | undefined {
+  const tagline = knownFor(f, i18n);
+  return tagline ? { tagline, taglineLower: lowerFirst(tagline, f, i18n) } : undefined;
+}
+
+function languageLabel(l: LanguageFact, { m }: I18n): string {
+  return l.share !== undefined
+    ? fmt(m.profile.languageShare, { language: l.name, share: l.share })
+    : l.name;
+}
+
+function repoLine(r: RepoFact, i18n: I18n): string {
+  const p = i18n.m.profile;
+  let line = r.name;
+  if (r.stars) line = fmt(p.repoStars, { repo: line, stars: plural(i18n.locale, r.stars, p.stars) });
+  if (r.description) {
+    line = fmt(p.repoDescription, { repo: line, description: r.description.trim().replace(/\s+/g, ' ') });
+  }
+  return line;
 }
 
 /** The summary paragraph(s) shown on the profile page */
-export function summaryParagraphs(f: ProfileFacts, locale: Locale): string[] {
-  const name = displayName(f, locale);
-  const tagline = knownFor(f, locale);
+export function summaryParagraphs(f: ProfileFacts, i18n: I18n): string[] {
+  const { locale } = i18n;
+  const p = i18n.m.profile;
+  const name = displayName(f, i18n);
+  const tagline = taglineVars(f, i18n);
+  const list = (items: string[]) => formatList(locale, items);
   const paragraphs: string[] = [];
-  const ru = locale === 'ru';
 
-  const intro = ru
-    ? `${name} (@${f.login} на GitHub)${tagline ? ` — ${lowerFirst(tagline, locale)}` : ''}. На GitHub — ${repoCount(f.totalRepos, locale)}${f.totalStars ? ` и ${starCount(f.totalStars, locale)} у проектов` : ''}.`
-    : `${name} (@${f.login} on GitHub)${tagline ? ` — ${tagline}` : ''}. ${name} has ${repoCount(f.totalRepos, locale)} on GitHub${f.totalStars ? ` with ${starCount(f.totalStars, locale)} in total` : ''}.`;
-  paragraphs.push(intro);
+  const intro = tagline
+    ? fmt(p.introTagline, { name, login: f.login, ...tagline })
+    : fmt(p.intro, { name, login: f.login });
+  const repos = plural(locale, f.totalRepos, p.publicRepos);
+  const counts = f.totalStars
+    ? fmt(p.reposStars, { name, repos, stars: plural(locale, f.totalStars, p.stars) })
+    : fmt(p.reposCount, { name, repos });
+  paragraphs.push(`${intro} ${counts}`);
 
   if (f.languages.length) {
-    const langs = list(f.languages.slice(0, 5).map((l) => languageLabel(l, locale)), locale);
-    paragraphs.push(
-      ru
-        ? `Основные языки программирования ${name} по данным GitHub: ${langs}.`
-        : `${name}'s main programming languages on GitHub are ${langs}.`,
-    );
+    const langs = list(f.languages.slice(0, 5).map((l) => languageLabel(l, i18n)));
+    paragraphs.push(fmt(p.languages, { name, list: langs }));
   }
 
-  const stack = f.stack.slice(0, 4).map(
-    (c) => `${categoryName(c.categoryName, locale)}: ${list(c.skills.slice(0, 5), locale)}`,
+  const stack = f.stack.slice(0, 4).map((c) =>
+    fmt(p.stackItem, {
+      category: categoryName(c.categoryName, i18n),
+      skills: list(c.skills.slice(0, 5)),
+    }),
   );
-  if (stack.length) {
-    paragraphs.push(
-      ru
-        ? `Технологии в публичных проектах — ${stack.join('; ')}.`
-        : `Technologies used in public projects — ${stack.join('; ')}.`,
-    );
-  }
+  if (stack.length) paragraphs.push(fmt(p.stack, { list: stack.join(p.stackSeparator) }));
 
   if (f.topRepos.length) {
     const top = f.topRepos.slice(0, 3).map((r) => r.name);
-    paragraphs.push(
-      ru
-        ? `Самые популярные проекты ${name} на GitHub: ${list(top, locale)}.`
-        : `${name}'s most popular GitHub projects are ${list(top, locale)}.`,
-    );
+    paragraphs.push(fmt(p.topProjects, { name, list: list(top) }));
   }
   return paragraphs;
-}
-
-function lowerFirst(text: string, locale: Locale): string {
-  // "Создатель Linux" → "создатель Linux"; keep names and acronyms ("Ruff, uv", "PyTorch")
-  if (locale !== 'ru' || !/^[А-ЯЁ][а-яё]/.test(text)) return text;
-  return text[0].toLocaleLowerCase('ru') + text.slice(1);
 }
 
 export interface FaqEntry {
@@ -148,69 +111,55 @@ export interface FaqEntry {
 }
 
 /** Questions people (and assistants) actually ask about a developer */
-export function profileFaq(f: ProfileFacts, locale: Locale): FaqEntry[] {
-  const name = displayName(f, locale);
-  const tagline = knownFor(f, locale);
-  const ru = locale === 'ru';
+export function profileFaq(f: ProfileFacts, i18n: I18n): FaqEntry[] {
+  const { locale } = i18n;
+  const p = i18n.m.profile;
+  const name = displayName(f, i18n);
+  const tagline = taglineVars(f, i18n);
+  const list = (items: string[]) => formatList(locale, items);
   const faq: FaqEntry[] = [];
   const asOf = formatMonth(f.scannedAt, locale);
-  const source = ru
-    ? `по публичным репозиториям GitHub${asOf ? ` (данные на ${asOf})` : ''}`
-    : `based on public GitHub repositories${asOf ? ` (as of ${asOf})` : ''}`;
+  const source = asOf ? fmt(p.sourceAsOf, { date: asOf }) : p.source;
 
   if (tagline || f.topRepos.length) {
     const projects = f.topRepos.slice(0, 3).map((r) => r.name);
-    faq.push({
-      question: ru ? `Кто такой ${name}?` : `Who is ${name}?`,
-      answer: ru
-        ? `${name} — разработчик${tagline ? `, ${lowerFirst(tagline, locale)}` : ''}. Логин на GitHub — @${f.login}${projects.length ? `, самые популярные проекты: ${list(projects, locale)}` : ''}.`
-        : `${name} is a software developer${tagline ? ` known for: ${tagline}` : ''}. GitHub username: @${f.login}${projects.length ? `; most popular projects: ${list(projects, locale)}` : ''}.`,
-    });
+    const who = tagline ? fmt(p.whoATagline, { name, ...tagline }) : fmt(p.whoA, { name });
+    const login = projects.length
+      ? fmt(p.whoLoginProjects, { login: f.login, projects: list(projects) })
+      : fmt(p.whoLogin, { login: f.login });
+    faq.push({ question: fmt(p.whoQ, { name }), answer: `${who} ${login}` });
   }
 
   if (f.languages.length) {
     faq.push({
-      question: ru
-        ? `На каких языках программирования пишет ${name}?`
-        : `What programming languages does ${name} use?`,
-      answer: ru
-        ? `${list(f.languages.slice(0, 6).map((l) => languageLabel(l, locale)), locale)} — ${source}.`
-        : `${list(f.languages.slice(0, 6).map((l) => languageLabel(l, locale)), locale)}, ${source}.`,
+      question: fmt(p.languagesQ, { name }),
+      answer: fmt(p.languagesA, {
+        list: list(f.languages.slice(0, 6).map((l) => languageLabel(l, i18n))),
+        source,
+      }),
     });
   }
 
   const skills = f.stack.flatMap((c) => c.skills.slice(0, 3)).slice(0, 10);
   if (skills.length) {
     faq.push({
-      question: ru
-        ? `С какими фреймворками и инструментами работает ${name}?`
-        : `What frameworks and tools does ${name} use?`,
-      answer: ru
-        ? `${list(skills, locale)} — ${source}.`
-        : `${list(skills, locale)}, ${source}.`,
+      question: fmt(p.toolsQ, { name }),
+      answer: fmt(p.toolsA, { list: list(skills), source }),
     });
   }
 
   if (f.topRepos.length) {
     faq.push({
-      question: ru
-        ? `Над какими проектами работает ${name}?`
-        : `What are ${name}'s most popular projects on GitHub?`,
-      answer: f.topRepos
-        .slice(0, 5)
-        .map((r) => repoLine(r, locale))
-        .join('; ') + '.',
+      question: fmt(p.projectsQ, { name }),
+      answer: fmt(p.projectsA, {
+        list: f.topRepos.slice(0, 5).map((r) => repoLine(r, i18n)).join(p.repoSeparator),
+      }),
     });
   }
 
   const lastActive = formatMonth(f.lastActive, locale);
   if (lastActive) {
-    faq.push({
-      question: ru ? `Активен ли ${name} на GitHub?` : `Is ${name} active on GitHub?`,
-      answer: ru
-        ? `Последнее обновление в публичных репозиториях — ${lastActive}.`
-        : `The most recent update to a public repository was in ${lastActive}.`,
-    });
+    faq.push({ question: fmt(p.activeQ, { name }), answer: fmt(p.activeA, { date: lastActive }) });
   }
   return faq;
 }

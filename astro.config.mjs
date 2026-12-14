@@ -6,15 +6,16 @@ import sentry from '@sentry/astro';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import fs from 'node:fs/promises';
+import { DEFAULT_LOCALE, LOCALE_INFO, LOCALES, localePath, localeSegment } from './src/i18n/index.ts';
 import { GALLERY } from './src/lib/gallery.ts';
 
 const site = 'https://hiring-github-profile.vercel.app';
-// Gallery profiles are server-rendered on demand, so list them explicitly
+/** @param {import('./src/i18n/index.ts').Locale} locale @param {string} path */
+const url = (locale, path) => `${site}${localePath(locale, path)}`.replace(/\/$/, '');
+// Gallery profiles are partly server-rendered on demand (and not at all in
+// preview builds), so list them explicitly, in every locale
 const galleryPages = GALLERY.flatMap((group) =>
-  group.profiles.flatMap((profile) => [
-    `${site}/${profile.login}`,
-    `${site}/ru/${profile.login}`,
-  ]),
+  group.profiles.flatMap((profile) => LOCALES.map((l) => url(l, `/${profile.login}`))),
 );
 
 // Gallery scans refresh at least daily and every deploy rebuilds the shell,
@@ -22,7 +23,7 @@ const galleryPages = GALLERY.flatMap((group) =>
 const buildTime = new Date().toISOString();
 const galleryUrls = new Set(galleryPages);
 // Pages that list gallery data, rebuilt with it
-const dailyPages = new Set([site, `${site}/ru`, `${site}/developers`, `${site}/ru/developers`]);
+const dailyPages = new Set(LOCALES.flatMap((l) => [url(l, '/'), url(l, '/developers')]));
 
 const enableSentry = process.env.ENABLE_SENTRY === 'true';
 if (enableSentry) {
@@ -61,9 +62,16 @@ export default defineConfig({
     react(),
     sitemap({
       customPages: galleryPages,
-      // hreflang alternates (xhtml:link) between /x and /ru/x
-      i18n: { defaultLocale: 'en', locales: { en: 'en-US', ru: 'ru-RU' } },
+      // hreflang alternates (xhtml:link) between /x, /ru/x, /zh-cn/x, …
+      i18n: {
+        defaultLocale: localeSegment(DEFAULT_LOCALE),
+        locales: Object.fromEntries(LOCALES.map((l) => [localeSegment(l), LOCALE_INFO[l].hreflang])),
+      },
+      // Every URL carries ~50 hreflang alternates: keep each file a few MB
+      entryLimit: 1000,
       serialize(item) {
+        // Prerendered profiles are listed as /x/ too; the canonical URL is /x
+        if (item.url.endsWith('/') && galleryUrls.has(item.url.slice(0, -1))) return undefined;
         if (galleryUrls.has(item.url) || dailyPages.has(item.url.replace(/\/$/, ''))) {
           return { ...item, lastmod: buildTime, changefreq: ChangeFreqEnum.DAILY };
         }

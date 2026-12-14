@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
-import { LOCALES, LOCALE_TAGS, localePath, splitLocale, type Locale } from '../i18n';
+import { DEFAULT_LOCALE, htmlLang, LOCALE_INFO, LOCALES, localeDir, localePath, splitLocale, type Locale } from '../i18n';
+import { getMessages } from '../i18n/messages';
 
 interface Props {
   /** Page language (default: from the URL) */
@@ -21,19 +22,6 @@ interface Props {
   ogProfile?: { username: string };
 }
 
-const DEFAULTS: Record<Locale, { title: string; description: string }> = {
-  en: {
-    title: 'Hiring GitHub Profile — Developer Skills Scanner',
-    description:
-      'Scan any GitHub profile to extract developer skills and technologies. Perfect for HR and recruiters.',
-  },
-  ru: {
-    title: 'Hiring GitHub Profile — навыки разработчика по GitHub',
-    description:
-      'Узнайте навыки и технологии разработчика по его профилю GitHub: языки, фреймворки, инструменты и README для рекрутеров.',
-  },
-};
-
 const fromUrl = splitLocale(Astro.url.pathname);
 const {
   structuredData,
@@ -43,13 +31,15 @@ const {
   translations = LOCALES,
   locale = fromUrl.locale,
   path = fromUrl.path,
-  title = DEFAULTS[locale].title,
-  description = DEFAULTS[locale].description,
+  title = getMessages(locale).site.layout.title,
+  description = getMessages(locale).site.layout.description,
 } = Astro.props;
 const alternates = translations.map((l) => ({
   locale: l,
+  hreflang: LOCALE_INFO[l].hreflang,
   href: new URL(localePath(l, path), Astro.site).toString(),
 }));
+const xDefault = alternates.find((a) => a.locale === DEFAULT_LOCALE) ?? alternates[0];
 
 const base = import.meta.env.BASE_URL || '/';
 const isProduction = import.meta.env.PROD;
@@ -72,7 +62,7 @@ const jsonLd = {
   name: 'Hiring GitHub Profile',
   description,
   url: canonicalURL.toString(),
-  inLanguage: LOCALE_TAGS[locale],
+  inLanguage: htmlLang(locale),
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'Any',
   author: {
@@ -89,7 +79,7 @@ const jsonLd = {
 ---
 
 <!doctype html>
-<html lang={locale}>
+<html lang={htmlLang(locale)} dir={localeDir(locale)}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -111,9 +101,9 @@ const jsonLd = {
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:site_name" content="Hiring GitHub Profile" />
-    <meta property="og:locale" content={LOCALE_TAGS[locale].replace('-', '_')} />
+    <meta property="og:locale" content={LOCALE_INFO[locale].og} />
     {translations.filter((l) => l !== locale).map((l) => (
-      <meta property="og:locale:alternate" content={LOCALE_TAGS[l].replace('-', '_')} />
+      <meta property="og:locale:alternate" content={LOCALE_INFO[l].og} />
     ))}
 
     <!-- Twitter -->
@@ -123,8 +113,8 @@ const jsonLd = {
     <meta name="twitter:image" content={ogImage} />
 
     <link rel="canonical" href={canonicalURL} />
-    {!noindex && alternates.length > 1 && alternates.map((a) => <link rel="alternate" hreflang={a.locale} href={a.href} />)}
-    {!noindex && alternates.length > 1 && <link rel="alternate" hreflang="x-default" href={alternates[0].href} />}
+    {!noindex && alternates.length > 1 && alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
+    {!noindex && alternates.length > 1 && <link rel="alternate" hreflang="x-default" href={xDefault.href} />}
     {markdownPath && <link rel="alternate" type="text/markdown" href={markdownPath} />}
     <!-- Site overview for AI assistants: https://llmstxt.org -->
     <link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />

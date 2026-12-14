@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { aggregateSkills, buildRepoInfo } from './detect';
 import { profileFacts } from './profileFacts';
 import { profileMarkdown } from './profileMarkdown';
-import { formatMonth, profileFaq, summaryParagraphs } from './profileText';
+import type { Locale } from '../i18n';
+import { getAppMessages } from '../i18n/messages';
+import { profileFaq, summaryParagraphs } from './profileText';
 import type { GitHubRepo, ScanResult } from './types';
 
 function repo(name: string, stars: number, language: string): GitHubRepo {
@@ -44,10 +46,11 @@ const result: ScanResult = {
   scannedAt: '2026-12-14T03:00:00Z',
 };
 const facts = profileFacts(result);
+const i18n = (locale: Locale) => ({ locale, m: getAppMessages(locale) });
 
 describe('profile texts', () => {
   it('summarizes in English with names, numbers and languages', () => {
-    const text = summaryParagraphs(facts, 'en').join(' ');
+    const text = summaryParagraphs(facts, i18n('en')).join(' ');
     expect(text).toContain('Linus Torvalds (@torvalds on GitHub) — Creator of Linux and Git.');
     expect(text).toContain('2 public repositories');
     expect(text).toContain('202,500 stars');
@@ -55,21 +58,34 @@ describe('profile texts', () => {
   });
 
   it('summarizes in Russian with correct plurals and gallery tagline', () => {
-    const text = summaryParagraphs(facts, 'ru').join(' ');
+    const text = summaryParagraphs(facts, i18n('ru')).join(' ');
     expect(text).toContain('— создатель Linux и Git.');
     expect(text).toContain('2 публичных репозитория');
     expect(text).toMatch(/202\s500 звёзд/);
   });
 
   it('answers the questions people ask', () => {
-    const questions = profileFaq(facts, 'en').map((q) => q.question);
+    const questions = profileFaq(facts, i18n('en')).map((q) => q.question);
     expect(questions).toContain('Who is Linus Torvalds?');
     expect(questions).toContain('What programming languages does Linus Torvalds use?');
-    expect(profileFaq(facts, 'ru').map((q) => q.question)).toContain('Кто такой Linus Torvalds?');
+    expect(profileFaq(facts, i18n('ru')).map((q) => q.question)).toContain('Кто такой Linus Torvalds?');
   });
 
-  it('formats Russian dates without a dangling "г."', () => {
-    expect(formatMonth('2026-12-14T03:00:00Z', 'ru')).toBe('декабрь 2026');
+  it('keeps product names capitalized mid-sentence, lowercases translated words', () => {
+    const karpathy = profileFacts({
+      ...result,
+      user: { ...result.user, login: 'soumith', name: 'Soumith Chintala' },
+    });
+    // "Соавтор PyTorch" → "соавтор PyTorch"; "nanoGPT, llm.c"-style taglines stay
+    expect(summaryParagraphs(karpathy, i18n('ru'))[0]).toContain('— соавтор PyTorch.');
+  });
+
+  it('writes the FAQ in every language without unfilled placeholders', () => {
+    for (const locale of ['en', 'ru', 'de', 'ja', 'ar'] as Locale[]) {
+      const text = [...summaryParagraphs(facts, i18n(locale)), ...profileFaq(facts, i18n(locale)).flatMap((q) => [q.question, q.answer])].join(' ');
+      expect(text, locale).not.toMatch(/[{}]|\.\./);
+      expect(text, locale).toContain('@torvalds');
+    }
   });
 
   it('renders a citable Markdown page', () => {

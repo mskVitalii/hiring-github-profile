@@ -1,15 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { LOCALE_TAGS, formatNumber, localePath, type Locale } from '../i18n';
+import { fmt, formatDay, formatNumber, htmlLang, localePath, plural, type Locale } from '../i18n';
+import { getMessages } from '../i18n/messages';
 import { byLanguage, developerGroups } from '../lib/developerIndex';
-import { formatDay } from '../lib/profileText';
 
 interface Props {
   locale: Locale;
 }
 
 const { locale } = Astro.props;
-const ru = locale === 'ru';
 const site = Astro.site!;
 const groups = await developerGroups(locale);
 const languages = byLanguage(groups);
@@ -20,35 +19,9 @@ const scannedAt = all
   .sort()
   .at(-1);
 
-const t = ru
-  ? {
-      title: 'Известные программисты и их стек технологий по GitHub',
-      h1: 'Известные программисты и их стек технологий',
-      intro: `${all.length} известных разработчиков — создатели языков и фреймворков, авторы open source, исследователи ИИ и преподаватели. Языки, технологии и популярные проекты каждого определены по публичным репозиториям GitHub.`,
-      description: `Список из ${all.length} известных программистов: создатели Linux, Python, Ruby, Vue, Svelte и других. Какие языки и технологии они используют и какие проекты сделали — по данным GitHub.`,
-      byLanguage: 'Известные разработчики по языкам программирования',
-      langLead: (lang: string) => `Пишут на ${lang}:`,
-      knownFor: 'Чем известен',
-      langs: 'Основные языки',
-      projects: 'Популярные проекты',
-      updated: (d: string) => `Данные GitHub на ${d}.`,
-      method: 'Как это считается: языки — по статистике GitHub (доля кода), технологии — по манифестам зависимостей и файлам репозиториев, проекты — по количеству звёзд.',
-      stars: 'звёзд',
-    }
-  : {
-      title: 'Famous programmers and their tech stacks, from GitHub',
-      h1: 'Famous programmers and their tech stacks',
-      intro: `${all.length} well-known developers — creators of languages and frameworks, open-source authors, AI researchers and educators. Each one's languages, technologies and most popular projects are derived from their public GitHub repositories.`,
-      description: `A list of ${all.length} famous programmers — the creators of Linux, Python, Ruby, Vue, Svelte and more: which languages and technologies they use and what they built, based on GitHub data.`,
-      byLanguage: 'Famous developers by programming language',
-      langLead: (lang: string) => `Write ${lang}:`,
-      knownFor: 'Known for',
-      langs: 'Main languages',
-      projects: 'Popular projects',
-      updated: (d: string) => `GitHub data as of ${d}.`,
-      method: 'How it works: languages come from GitHub’s language statistics (share of code), technologies from dependency manifests and repository files, projects are ranked by stars.',
-      stars: 'stars',
-    };
+const t = getMessages(locale).site.developers;
+const intro = plural(locale, all.length, t.intro);
+const description = plural(locale, all.length, t.description);
 
 const pageUrl = new URL(localePath(locale, '/developers'), site).toString();
 const structuredData = [
@@ -56,9 +29,9 @@ const structuredData = [
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: t.h1,
-    description: t.description,
+    description,
     url: pageUrl,
-    inLanguage: LOCALE_TAGS[locale],
+    inLanguage: htmlLang(locale),
     ...(scannedAt ? { dateModified: scannedAt } : {}),
     mainEntity: {
       '@type': 'ItemList',
@@ -80,10 +53,10 @@ const structuredData = [
     },
   },
 ];
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').replace(/^-|-$/g, '');
+const slug = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 ---
 
-<Layout locale={locale} path='/developers' title={t.title} description={t.description} structuredData={structuredData}>
+<Layout locale={locale} path='/developers' title={t.title} description={description} structuredData={structuredData}>
   <main class='min-h-screen px-4 py-10'>
     <article class='mx-auto max-w-5xl space-y-10'>
       <header class='space-y-3'>
@@ -91,8 +64,8 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').
           <a href={localePath(locale, '/')} class='text-gh-accent hover:underline'>GitHub Skills Scanner</a>
         </nav>
         <h1 class='text-3xl font-bold text-gh-text'>{t.h1}</h1>
-        <p class='text-gh-text-secondary max-w-3xl'>{t.intro}</p>
-        {scannedAt && <p class='text-xs text-gh-text-secondary'>{t.updated(formatDay(scannedAt, locale)!)} {t.method}</p>}
+        <p class='text-gh-text-secondary max-w-3xl'>{intro}</p>
+        {scannedAt && <p class='text-xs text-gh-text-secondary'>{fmt(t.updated, { date: formatDay(scannedAt, locale)! })} {t.method}</p>}
       </header>
 
       {groups.map((group) => (
@@ -100,9 +73,9 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').
           <h2 id={`group-${slug(group.title)}`} class='text-xl font-semibold text-gh-text'>{group.title}</h2>
           <div class='overflow-x-auto rounded-lg border border-gh-border'>
             <table class='w-full text-sm'>
-              <thead class='bg-gh-bg-secondary text-left text-gh-text-secondary'>
+              <thead class='bg-gh-bg-secondary text-start text-gh-text-secondary'>
                 <tr>
-                  <th scope='col' class='p-2'>{ru ? 'Разработчик' : 'Developer'}</th>
+                  <th scope='col' class='p-2'>{t.developer}</th>
                   <th scope='col' class='p-2'>{t.knownFor}</th>
                   <th scope='col' class='p-2'>{t.langs}</th>
                   <th scope='col' class='p-2'>{t.projects}</th>
@@ -111,7 +84,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').
               <tbody>
                 {group.developers.map(({ profile, avatar, facts }) => (
                   <tr class='border-t border-gh-border align-top'>
-                    <th scope='row' class='p-2 text-left font-normal'>
+                    <th scope='row' class='p-2 text-start font-normal'>
                       <a href={localePath(locale, `/${profile.login}`)} class='flex items-center gap-2 text-gh-accent hover:underline'>
                         <img src={avatar} alt='' width='28' height='28' loading='lazy' class='rounded-full' />
                         <span>{profile.name}</span>
@@ -146,7 +119,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').
             <div>
               <h3 id={`lang-${slug(language)}`} class='font-medium text-gh-text'>{language}</h3>
               <p class='text-sm text-gh-text-secondary'>
-                {t.langLead(language)}{' '}
+                {fmt(t.langLead, { language })}{' '}
                 {developers.map((d, i) => (
                   <>
                     {i > 0 && ', '}

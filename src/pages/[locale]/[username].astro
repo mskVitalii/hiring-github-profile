@@ -1,0 +1,35 @@
+---
+// Profiles in a non-default locale: everyone outside the gallery, and gallery
+// profiles in locales that aren't prerendered (PRERENDERED_PROFILE_LOCALES)
+// or whose build-time scan failed. Prerendered routes win over this one.
+import ProfileView from '../../components/ProfileView.astro';
+import { DEFAULT_LOCALE, localeFromSegment, localePath, localeSegment } from '../../i18n';
+import { loadSsrProfile } from '../../lib/ssrProfile';
+
+const segment = Astro.params.locale ?? '';
+const locale = localeFromSegment(segment);
+const rawUsername = decodeURIComponent(Astro.params.username ?? '').trim();
+
+// /xx/torvalds, /foo/bar: not a page (the prerendered 404 can't be a rewrite target)
+if (!locale) {
+  return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
+// /en/torvalds → /torvalds; /ZH-CN/torvalds → /zh-cn/torvalds
+if (locale === DEFAULT_LOCALE || segment !== localeSegment(locale)) {
+  return Astro.redirect(`${localePath(locale, `/${encodeURIComponent(rawUsername)}`)}${Astro.url.search}`, 301);
+}
+
+const profile = await loadSsrProfile(rawUsername);
+if (profile.kind === 'redirect') {
+  return Astro.redirect(`${localePath(locale, `/${profile.login}`)}${Astro.url.search}`, 301);
+}
+Astro.response.status = profile.status;
+if (profile.cacheControl) Astro.response.headers.set('Cache-Control', profile.cacheControl);
+---
+
+<ProfileView
+  locale={locale}
+  rawUsername={rawUsername}
+  user={profile.user}
+  initialResult={profile.initialResult}
+/>

@@ -1,0 +1,27 @@
+---
+// Gallery profiles as static pages in the locales listed in
+// PRERENDERED_PROFILE_LOCALES; the others go through [username].astro
+import type { GetStaticPaths } from 'astro';
+import ProfileView from '../../components/ProfileView.astro';
+import { DEFAULT_LOCALE, type Locale } from '../../i18n';
+import { galleryProfilePaths, PRERENDERED_PROFILE_LOCALES } from '../../lib/prerenderGallery';
+import type { ScanResult } from '../../lib/types';
+
+export const prerender = true;
+export const getStaticPaths = (async () =>
+  (
+    await Promise.all(
+      PRERENDERED_PROFILE_LOCALES.filter((l) => l !== DEFAULT_LOCALE).map(galleryProfilePaths),
+    )
+  ).flat()) satisfies GetStaticPaths;
+
+const { result, locale } = Astro.props as { result: ScanResult; locale: Locale };
+---
+
+<ProfileView
+  locale={locale}
+  rawUsername={Astro.params.login!}
+  user={result.user}
+  initialResult={result}
+  markdown
+/>

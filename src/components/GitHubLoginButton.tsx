@@ -1,31 +1,7 @@
 import { useState } from 'react';
-import { useStrings, type Dictionary } from '../i18n/react';
+import { useMessages } from '../i18n/react';
 import { trackAnalyticsEvent } from '../lib/analytics';
 
-interface Strings {
-  connected: string;
-  disconnect: string;
-  disconnecting: string;
-  checking: string;
-  login: string;
-}
-
-const STRINGS = {
-  en: {
-    connected: 'connected',
-    disconnect: 'Disconnect',
-    disconnecting: 'Disconnecting…',
-    checking: 'Checking GitHub…',
-    login: '🐙 Get user & token from GitHub',
-  },
-  ru: {
-    connected: 'подключён',
-    disconnect: 'Отключить',
-    disconnecting: 'Отключение…',
-    checking: 'Проверяем GitHub…',
-    login: '🐙 Войти через GitHub',
-  },
-} satisfies Dictionary<Strings>;
 
 interface Props {
   authenticated: boolean;
@@ -40,7 +16,7 @@ export default function GitHubLoginButton({
   login,
   onLogout,
 }: Props) {
-  const s = useStrings(STRINGS);
+  const s = useMessages('login');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleLoginClick = () => {

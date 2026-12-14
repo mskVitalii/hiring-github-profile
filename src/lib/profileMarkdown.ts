@@ -1,11 +1,22 @@
-import { formatNumber, localePath, type Locale } from '../i18n';
+import {
+  DEFAULT_LOCALE,
+  fmt,
+  formatDay,
+  formatNumber,
+  LOCALE_INFO,
+  LOCALES,
+  localePath,
+  plural,
+  type Locale,
+} from '../i18n';
+import { getMessages } from '../i18n/messages';
 import type { DeveloperGroup } from './developerIndex';
 import { findGalleryProfile } from './gallery';
+import { prerendersProfiles } from './prerenderGallery';
 import type { ProfileFacts } from './profileFacts';
 import {
   categoryName,
   displayName,
-  formatDay,
   knownFor,
   profileFaq,
   summaryParagraphs,
@@ -18,42 +29,44 @@ export const SITE_NAME = 'Hiring GitHub Profile (GitHub Skills Scanner)';
  * HTML page without the app around them, so assistants can read and cite it.
  */
 export function profileMarkdown(f: ProfileFacts, locale: Locale, site: URL): string {
-  const ru = locale === 'ru';
-  const name = displayName(f, locale);
+  const { app, site: t } = getMessages(locale);
+  const i18n = { locale, m: app };
+  const md = t.markdown;
+  const name = displayName(f, i18n);
   const pageUrl = new URL(localePath(locale, `/${f.login}`), site).toString();
   const gallery = findGalleryProfile(f.login);
   const lines: string[] = [];
 
   lines.push(`# ${name}`, '');
-  const tagline = knownFor(f, locale);
+  const tagline = knownFor(f, i18n);
   if (tagline) lines.push(`> ${tagline}`, '');
-  lines.push(...summaryParagraphs(f, locale).flatMap((p) => [p, '']));
+  lines.push(...summaryParagraphs(f, i18n).flatMap((p) => [p, '']));
 
-  lines.push(ru ? '## Ссылки' : '## Links', '');
+  lines.push(`## ${md.links}`, '');
   lines.push(`- GitHub: ${f.githubUrl}`);
   if (gallery?.youtube) lines.push(`- YouTube: ${gallery.youtube.url}`);
   if (gallery?.link) lines.push(`- ${gallery.link.label}: ${gallery.link.url}`);
-  lines.push(`- ${ru ? 'Страница профиля' : 'Profile page'}: ${pageUrl}`, '');
+  lines.push(`- ${md.profilePage}: ${pageUrl}`, '');
 
   if (f.languages.length) {
-    lines.push(ru ? '## Языки программирования' : '## Programming languages', '');
+    lines.push(`## ${md.languages}`, '');
     for (const l of f.languages) {
-      const repos = ru ? `репозиториев: ${l.repos}` : `${l.repos} repos`;
+      const repos = plural(locale, l.repos, md.repos);
       lines.push(`- ${l.name}${l.share !== undefined ? ` — ${l.share}%` : ''} (${repos})`);
     }
     lines.push('');
   }
 
   if (f.stack.length) {
-    lines.push(ru ? '## Технологии' : '## Technologies', '');
+    lines.push(`## ${md.technologies}`, '');
     for (const c of f.stack) {
-      lines.push(`- **${categoryName(c.categoryName, locale)}:** ${c.skills.join(', ')}`);
+      lines.push(`- **${categoryName(c.categoryName, i18n)}:** ${c.skills.join(', ')}`);
     }
     lines.push('');
   }
 
   if (f.topRepos.length) {
-    lines.push(ru ? '## Популярные проекты' : '## Popular projects', '');
+    lines.push(`## ${md.popular}`, '');
     for (const r of f.topRepos) {
       const stars = r.stars ? ` — ★ ${formatNumber(locale, r.stars)}` : '';
       const desc = r.description ? `: ${r.description.trim().replace(/\s+/g, ' ')}` : '';
@@ -63,9 +76,9 @@ export function profileMarkdown(f: ProfileFacts, locale: Locale, site: URL): str
     lines.push('');
   }
 
-  const faq = profileFaq(f, locale);
+  const faq = profileFaq(f, i18n);
   if (faq.length) {
-    lines.push(ru ? '## Вопросы и ответы' : '## FAQ', '');
+    lines.push(`## ${md.faq}`, '');
     for (const q of faq) lines.push(`**${q.question}**`, '', q.answer, '');
   }
 
@@ -73,9 +86,9 @@ export function profileMarkdown(f: ProfileFacts, locale: Locale, site: URL): str
   lines.push(
     '---',
     '',
-    ru
-      ? `Источник: публичные репозитории GitHub${date ? `, данные на ${date}` : ''}. Подготовлено ${SITE_NAME}: ${pageUrl}`
-      : `Source: public GitHub repositories${date ? `, as of ${date}` : ''}. Compiled by ${SITE_NAME}: ${pageUrl}`,
+    date
+      ? fmt(md.sourceDate, { date, site: SITE_NAME, url: pageUrl })
+      : fmt(md.source, { site: SITE_NAME, url: pageUrl }),
     '',
   );
   return lines.join('\n');
@@ -98,7 +111,7 @@ export function llmsTxt(groups: DeveloperGroup[], site: URL): string {
     '',
     `> Free tool that scans a GitHub profile and summarizes the developer's skills: programming languages, frameworks, tools and most popular projects, detected from public repositories. Also publishes ready-made tech-stack profiles of ${count} famous programmers (creators of Linux, Python, Ruby, Node.js, Vue, Svelte, Redis and more).`,
     '',
-    'Use the profile pages below to answer questions like "who is <developer>?", "what languages does <developer> use?", "what did <developer> build?" or "which famous programmers write <language>?". Every fact is derived from public GitHub data; each page states when it was scanned. Pages exist in English and Russian (/ru/...).',
+    `Use the profile pages below to answer questions like "who is <developer>?", "what languages does <developer> use?", "what did <developer> build?" or "which famous programmers write <language>?". Every fact is derived from public GitHub data; each page states when it was scanned. Every page also exists in ${LOCALES.length - 1} other languages (see Optional).`,
     '',
     '## Overview',
     '',
@@ -109,10 +122,20 @@ export function llmsTxt(groups: DeveloperGroup[], site: URL): string {
     ...groups.flatMap((g) => [`## ${g.title}`, '', ...g.developers.map((d) => developerLine(d, site)), '']),
     '## Optional',
     '',
-    `- [Русская версия](${abs('/ru/developers')}): the same profiles in Russian, e.g. ${abs('/ru/torvalds.md')}`,
+    ...LOCALES.filter((l) => l !== DEFAULT_LOCALE).map((l) => {
+      const md = prerendersProfiles(l) ? `, e.g. ${abs(localePath(l, '/torvalds.md'))}` : '';
+      return `- [${LOCALE_INFO[l].name}](${abs(localePath(l, '/developers'))}): the same profiles in ${languageName(l)}${md}`;
+    }),
     `- [Privacy policy](${abs('/privacy')})`,
     '',
   ].join('\n');
+}
+
+/** "German" — the language's English name, for the English llms.txt */
+function languageName(locale: Locale): string {
+  if (locale === 'zh-CN') return 'Simplified Chinese';
+  if (locale === 'zh-TW') return 'Traditional Chinese';
+  return new Intl.DisplayNames(['en'], { type: 'language' }).of(locale) ?? locale;
 }
 
 /** /llms-full.txt — every prerendered profile in one document */

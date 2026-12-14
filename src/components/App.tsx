@@ -10,8 +10,10 @@ import { parseUsername } from '../lib/username';
 import { clearToken, getToken } from '../lib/token';
 import type { ApiErrorResponse, ScanResult } from '../lib/types';
 import { isGalleryLogin } from '../lib/gallery';
-import { LOCALES, LOCALE_NAMES, localePath, splitLocale, type Locale } from '../i18n';
-import { LocaleProvider, useStrings, type Dictionary } from '../i18n/react';
+import { fmt, localePath, splitLocale, type Locale } from '../i18n';
+import type { AppMessages } from '../i18n/messages/types';
+import { LocaleProvider, useMessages } from '../i18n/react';
+import LanguageSwitcher from './LanguageSwitcher';
 import Gallery from './Gallery';
 import ProgressBar from './ProgressBar';
 import SearchBar from './SearchBar';
@@ -195,79 +197,20 @@ async function fetchGalleryScan(username: string): Promise<ScanResult> {
   return (await response.json()) as ScanResult;
 }
 
-const STRINGS = {
-  en: {
-    subtitle:
-      'Enter a GitHub username or profile URL to extract developer skills and technologies.',
-    pageTitle: (name: string) => `${name} - GitHub Skills Scanner`,
-    loadingResults: 'Loading results...',
-    somethingWrong: 'Something went wrong',
-    patExpired:
-      'Your GitHub token expired or was revoked, so it was removed. Showing a basic scan — add a new token for the full one.',
-    oauthExpired:
-      'Your GitHub login expired or was revoked. Showing a basic scan — sign in again for the full one.',
-    dismiss: 'Dismiss',
-    dataFrom: 'Data from',
-    githubApi: 'GitHub API',
-    rateLimit: 'Rate limit: 60 requests/hour without token.',
-    likeIt: 'Like this tool?',
-    starIt: 'Star it on GitHub',
-    recommend: 'Recommend to a friend',
-    linkCopied: 'Link copied',
-    shared: 'Shared',
-    shareText: (url: string) =>
-      `Generate a tech-stack README from your GitHub profile.\n\n${url}`,
-    privacy: 'Privacy Policy',
-    cookies: 'Manage Cookies',
-    developers: 'Famous developers',
-    language: 'Language',
-    consent: 'I use Google Analytics to understand product usage and improve the scanner. Read the',
-    decline: 'Decline',
-    accept: 'Accept',
-  },
-  ru: {
-    subtitle:
-      'Введите логин или ссылку на профиль GitHub, чтобы узнать навыки и технологии разработчика.',
-    pageTitle: (name: string) => `${name} — GitHub Skills Scanner`,
-    loadingResults: 'Загружаем результаты…',
-    somethingWrong: 'Что-то пошло не так',
-    patExpired:
-      'Срок действия вашего GitHub-токена истёк или он был отозван, поэтому мы его удалили. Показываем базовый скан — добавьте новый токен для полного.',
-    oauthExpired:
-      'Вход через GitHub истёк или был отозван. Показываем базовый скан — войдите снова для полного.',
-    dismiss: 'Закрыть',
-    dataFrom: 'Данные из',
-    githubApi: 'GitHub API',
-    rateLimit: 'Лимит без токена: 60 запросов в час.',
-    likeIt: 'Понравился сервис?',
-    starIt: 'Поставьте звезду на GitHub',
-    recommend: 'Посоветовать другу',
-    linkCopied: 'Ссылка скопирована',
-    shared: 'Отправлено',
-    shareText: (url: string) =>
-      `Сгенерируйте README со стеком технологий по профилю GitHub.\n\n${url}`,
-    privacy: 'Политика конфиденциальности',
-    cookies: 'Настройки cookie',
-    developers: 'Известные разработчики',
-    language: 'Язык',
-    consent: 'Я использую Google Analytics, чтобы понимать, как используется сервис, и улучшать его. Подробнее —',
-    decline: 'Отклонить',
-    accept: 'Принять',
-  },
-} satisfies Dictionary<Record<string, string | ((arg: string) => string)>>;
-
 interface AppProps {
   /** Pre-scanned profile rendered on the server (gallery profiles) */
   initialResult?: ScanResult | null;
   /** UI language, from the URL (/ru/...) */
-  locale?: Locale;
+  locale: Locale;
+  /** That language's messages, loaded by the Astro page */
+  messages: AppMessages;
   /** This page's path without the locale prefix (/torvalds) */
   initialPath?: string;
 }
 
-export default function App({ locale = 'en', ...props }: AppProps) {
+export default function App({ locale, messages, ...props }: AppProps) {
   return (
-    <LocaleProvider locale={locale}>
+    <LocaleProvider locale={locale} messages={messages}>
       <ScannerApp {...props} locale={locale} />
     </LocaleProvider>
   );
@@ -277,8 +220,8 @@ function ScannerApp({
   initialResult = null,
   initialPath = '/',
   locale,
-}: AppProps & { locale: Locale }) {
-  const s = useStrings(STRINGS);
+}: Omit<AppProps, 'messages'>) {
+  const s = useMessages('app');
   const [isHydrated, setIsHydrated] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [progress, setProgress] = useState<ScanProgress | null>(null);
@@ -453,7 +396,7 @@ function ScannerApp({
         });
 
         setProfilePageTitle(
-          s.pageTitle(scanResult.user.name?.trim() || scanResult.user.login),
+          fmt(s.pageTitle, { name: scanResult.user.name?.trim() || scanResult.user.login }),
         );
         setResult(scanResult);
         setCanonicalProfilePath(username, locale);
@@ -483,7 +426,7 @@ function ScannerApp({
     shareUrl.searchParams.set('utm_campaign', 'recommend_app');
 
     const shareUrlString = shareUrl.toString();
-    const shareMessage = s.shareText(shareUrlString);
+    const shareMessage = fmt(s.shareText, { url: shareUrlString });
 
     try {
       if (typeof navigator.share === 'function') {
@@ -624,7 +567,7 @@ function ScannerApp({
       )}
 
       {/* Plain links to the server-rendered profile pages */}
-      {!isLoading && <Gallery locale={locale} />}
+      {!isLoading && <Gallery />}
 
       {/* Footer */}
       <footer className='mt-auto py-6 text-center text-sm text-gh-text/85 space-y-1'>
@@ -682,19 +625,7 @@ function ScannerApp({
           </button>
         </p>
         {/* Same page in the other languages */}
-        <nav aria-label={s.language} className='flex items-center justify-center gap-3'>
-          {LOCALES.map((l) =>
-            l === locale ? (
-              <span key={l} aria-current='true' className='text-gh-text'>
-                {LOCALE_NAMES[l]}
-              </span>
-            ) : (
-              <a key={l} href={localePath(l, pagePath)} hrefLang={l} lang={l} className='text-gh-accent underline underline-offset-2 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-accent/70 rounded-sm'>
-                {LOCALE_NAMES[l]}
-              </a>
-            ),
-          )}
-        </nav>
+        <LanguageSwitcher path={pagePath} />
       </footer>
 
       {isHydrated && consent === null && (

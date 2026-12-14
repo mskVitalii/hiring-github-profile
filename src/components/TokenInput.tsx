@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
-import { useStrings, type Dictionary } from '../i18n/react';
+import { rich, useMessages } from '../i18n/react';
 import { trackAnalyticsEvent } from '../lib/analytics';
 import {
   clearToken,
@@ -18,119 +17,13 @@ import {
 const NEW_TOKEN_URL =
   'https://github.com/settings/personal-access-tokens/new?name=GitHub%20Skills%20Scanner&description=Read-only%20public%20data%20for%20hiring-github-profile&expires_in=90';
 
-interface Strings {
-  emptyError: string;
-  rejectedError: string;
-  addTitle: string;
-  addButton: string;
-  activeTitle: string;
-  activeButton: string;
-  heading: string;
-  withoutLabel: string;
-  withoutText: string;
-  withLabel: string;
-  withText: string;
-  add: string;
-  validating: string;
-  cancel: string;
-  createLink: string;
-  step1: string;
-  step2: ReactNode;
-  step3: ReactNode;
-  step4: string;
-  storedNote: string;
-  activeValid: string;
-  activeLimit: string;
-  activeLimitSuffix: string;
-  remove: string;
-  close: string;
-}
-
-const STRINGS = {
-  en: {
-    emptyError: 'Token cannot be empty',
-    rejectedError:
-      'GitHub rejected this token. Check that it is copied in full and not expired.',
-    addTitle: 'Add GitHub token to unlock fast scanning (5000 req/hr instead of 60)',
-    addButton: '🔓 Add Token',
-    activeTitle: 'Authenticated with GitHub token (5000 req/hr)',
-    activeButton: '✅ Token Active',
-    heading: 'GitHub Personal Access Token',
-    withoutLabel: 'Without token:',
-    withoutText: ' 60 requests/hour, fast basic analysis',
-    withLabel: 'With token:',
-    withText: ' 5,000 requests/hour, detailed analysis',
-    add: '✓ Add',
-    validating: '⏳ Validating...',
-    cancel: '✕ Cancel',
-    createLink: 'Create a token on GitHub →',
-    step1: 'Enter any name and pick an expiration.',
-    step2: (
-      <>
-        Keep <strong>Repository access: Public repositories</strong> (read-only).
-      </>
-    ),
-    step3: (
-      <>
-        <strong>Don't add permissions</strong> — none are needed, the scanner
-        reads public data only.
-      </>
-    ),
-    step4: 'Click Generate token, copy it and paste it above.',
-    storedNote: 'Kept in this browser and never sent to our server.',
-    activeValid: '✅ Token is active and valid',
-    activeLimit: '5,000 requests/hour',
-    activeLimitSuffix: ' available',
-    remove: '🔒 Remove Token',
-    close: '✕ Close',
-  },
-  ru: {
-    emptyError: 'Токен не может быть пустым',
-    rejectedError:
-      'GitHub отклонил этот токен. Проверьте, что он скопирован полностью и не истёк.',
-    addTitle:
-      'Добавьте токен GitHub для быстрого сканирования (5000 запросов в час вместо 60)',
-    addButton: '🔓 Добавить токен',
-    activeTitle: 'Используется токен GitHub (5000 запросов в час)',
-    activeButton: '✅ Токен активен',
-    heading: 'GitHub Personal Access Token',
-    withoutLabel: 'Без токена:',
-    withoutText: ' 60 запросов в час, быстрый базовый анализ',
-    withLabel: 'С токеном:',
-    withText: ' 5 000 запросов в час, подробный анализ',
-    add: '✓ Добавить',
-    validating: '⏳ Проверяем...',
-    cancel: '✕ Отмена',
-    createLink: 'Создать токен на GitHub →',
-    step1: 'Введите любое название и выберите срок действия.',
-    step2: (
-      <>
-        Оставьте <strong>Repository access: Public repositories</strong> (только
-        чтение).
-      </>
-    ),
-    step3: (
-      <>
-        <strong>Не добавляйте разрешения</strong> — они не нужны, сканер читает
-        только публичные данные.
-      </>
-    ),
-    step4: 'Нажмите Generate token, скопируйте токен и вставьте его выше.',
-    storedNote: 'Хранится только в этом браузере и не отправляется на наш сервер.',
-    activeValid: '✅ Токен активен и действителен',
-    activeLimit: '5 000 запросов в час',
-    activeLimitSuffix: ' доступно',
-    remove: '🔒 Удалить токен',
-    close: '✕ Закрыть',
-  },
-} satisfies Dictionary<Strings>;
 
 interface TokenInputProps {
   onTokenChange?: (token: string | null) => void;
 }
 
 export function TokenInput({ onTokenChange }: TokenInputProps) {
-  const s = useStrings(STRINGS);
+  const s = useMessages('token');
   const [token, setToken] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
@@ -283,8 +176,8 @@ export function TokenInput({ onTokenChange }: TokenInputProps) {
                   {/* An empty permissions form looks like a mistake; it is the point */}
                   <ol className='token-steps'>
                     <li>{s.step1}</li>
-                    <li>{s.step2}</li>
-                    <li>{s.step3}</li>
+                    <li>{rich(s.step2)}</li>
+                    <li>{rich(s.step3)}</li>
                     <li>{s.step4}</li>
                   </ol>
                   <small>
@@ -390,13 +283,13 @@ export function TokenInput({ onTokenChange }: TokenInputProps) {
           margin: 1rem 0;
           font-size: 0.85rem;
           line-height: 1.4;
-          border-left: 3px solid #58a6ff;
+          border-inline-start: 3px solid #58a6ff;
           color: #8b949e;
         }
 
         .token-info.token-active {
           background: #0d2d1a;
-          border-left-color: #3fb950;
+          border-inline-start-color: #3fb950;
           color: #a4d65e;
         }
 
@@ -487,7 +380,7 @@ export function TokenInput({ onTokenChange }: TokenInputProps) {
 
         .token-steps {
           margin: 0.5rem 0;
-          padding-left: 1.1rem;
+          padding-inline-start: 1.1rem;
           list-style: decimal;
         }
 

@@ -5,7 +5,11 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { aggregateSkills, buildRepoInfo } from '../lib/detect';
 import type { GitHubRepo, ScanResult } from '../lib/types';
+import type { Locale } from '../i18n';
+import { getAppMessages } from '../i18n/messages';
 import App, { preloadResultViews } from './App';
+
+const en = { locale: 'en' as const, messages: getAppMessages('en') };
 
 function repo(name: string, language: string, topics: string[]): GitHubRepo {
   return {
@@ -61,7 +65,7 @@ describe('server-rendered profile page', () => {
 
   it('renders the result inline, not a Suspense fallback', async () => {
     await preloadResultViews();
-    const html = renderToString(<App initialResult={fixture()} />);
+    const html = renderToString(<App {...en} initialResult={fixture()} />);
 
     expect(html).not.toContain('Loading results');
     expect(html).toContain('Octo Cat');
@@ -72,7 +76,7 @@ describe('server-rendered profile page', () => {
   it('hydrates without a mismatch when the visitor has saved settings', async () => {
     await preloadResultViews();
     const result = fixture();
-    const html = renderToString(<App initialResult={result} />);
+    const html = renderToString(<App {...en} initialResult={result} />);
 
     // A returning visitor: settings differ from the server defaults
     localStorage.setItem(
@@ -91,7 +95,7 @@ describe('server-rendered profile page', () => {
 
     const errors: unknown[] = [];
     await act(async () => {
-      hydrateRoot(container, <App initialResult={result} />, {
+      hydrateRoot(container, <App {...en} initialResult={result} />, {
         onRecoverableError: (error) => errors.push(error),
       });
     });
@@ -102,4 +106,30 @@ describe('server-rendered profile page', () => {
     // Saved settings still applied after hydration
     expect(JSON.parse(localStorage.getItem('hgp_settings_v2')!).layout).toBe('table');
   });
+
+  // Strings depend only on the locale, dates are UTC, numbers use pinned
+  // numbering systems: the server HTML must hydrate as-is in every language
+  it.each<Locale>(['ru', 'de', 'ja', 'zh-CN', 'ar', 'fa', 'hi', 'bn'])(
+    'renders and hydrates the %s page without a mismatch',
+    async (locale) => {
+      await preloadResultViews();
+      const messages = getAppMessages(locale);
+      const result = { ...fixture(), scannedAt: '2026-12-14T03:00:00Z' };
+      window.history.replaceState({}, '', `/${locale.toLowerCase()}/octo`);
+      const html = renderToString(<App locale={locale} messages={messages} initialResult={result} />);
+      expect(html).toContain(messages.about.projects);
+      expect(html).toContain(messages.app.language);
+
+      const container = document.createElement('div');
+      container.innerHTML = html;
+      document.body.appendChild(container);
+      const errors: unknown[] = [];
+      await act(async () => {
+        hydrateRoot(container, <App locale={locale} messages={messages} initialResult={result} />, {
+          onRecoverableError: (error) => errors.push(error),
+        });
+      });
+      expect(errors).toEqual([]);
+    },
+  );
 });

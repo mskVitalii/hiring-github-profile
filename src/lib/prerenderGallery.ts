@@ -1,4 +1,5 @@
-import { GALLERY } from './gallery';
+import { DEFAULT_LOCALE, localeSegment, type Locale } from '../i18n';
+import { findGalleryProfile, GALLERY } from './gallery';
 import { getProfileScan } from './profileCache';
 import type { ScanResult } from './types';
 
@@ -16,6 +17,24 @@ export function shouldPrerenderGallery(): boolean {
   if (flag === 'true') return true;
   if (flag === 'false') return false;
   return process.env.VERCEL_ENV === 'production';
+}
+
+/**
+ * Locales whose gallery profile pages (HTML + .md) are prerendered. Every
+ * prerendered profile page inlines its scan for the React island (~100 KB),
+ * so all locales × all profiles would be hundreds of MB of static output.
+ * The other locales render the same page through the SSR route from the
+ * cached scan (shared store / memory) and are cached on the CDN like the
+ * prerendered ones (profileCacheControl): same URL, same HTML, first visit
+ * per locale and day pays one function render, no GitHub request.
+ * Chosen by speakers and search volume; see CLAUDE.md "i18n".
+ */
+export const PRERENDERED_PROFILE_LOCALES: readonly Locale[] = [
+  DEFAULT_LOCALE, 'es', 'pt', 'fr', 'de', 'ru', 'ja', 'zh-CN', 'ko', 'ar',
+];
+
+export function prerendersProfiles(locale: Locale): boolean {
+  return PRERENDERED_PROFILE_LOCALES.includes(locale);
 }
 
 /**
@@ -66,4 +85,22 @@ async function sweepGallery(): Promise<ScanResult[]> {
       (skipped.length ? `; served by SSR instead: ${skipped.join(', ')}` : ''),
   );
   return scans;
+}
+
+/**
+ * getStaticPaths entries for one locale's prerendered gallery profiles:
+ * { params: { login, locale? }, props: { result, locale } }. Every locale reads
+ * the same memoized sweep: one scan per profile per build.
+ */
+export async function galleryProfilePaths(locale: Locale) {
+  if (!prerendersProfiles(locale)) return [];
+  const scans = await scanGalleryForPrerender();
+  return scans.map((result) => ({
+    params: {
+      // The gallery's casing is the canonical URL
+      login: findGalleryProfile(result.user.login)?.login ?? result.user.login,
+      ...(locale === DEFAULT_LOCALE ? {} : { locale: localeSegment(locale) }),
+    },
+    props: { result, locale },
+  }));
 }

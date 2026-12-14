@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { useStrings, type Dictionary } from '../i18n/react';
+import { fmt } from '../i18n';
+import { useMessages } from '../i18n/react';
 import { trackAnalyticsEvent } from '../lib/analytics';
 
 interface Props {
@@ -9,76 +10,11 @@ interface Props {
   analytics: Record<string, string | number | boolean>;
 }
 
-interface Strings {
-  preview: string;
-  markdown: string;
-  copy: string;
-  copied: string;
-  finalStep: string;
-  copiedInfo: string;
-  star: string;
-  checking: string;
-  openEditor: string;
-  openRepo: string;
-  notFound: string;
-  step1: (login: string) => string;
-  step2: string;
-  step3: string;
-  createRepo: string;
-  verifyFailed: string;
-  close: string;
-}
-
-const STRINGS = {
-  en: {
-    preview: 'Preview',
-    markdown: 'Markdown',
-    copy: 'Copy MD',
-    copied: '✓ Copied!',
-    finalStep: '🚀 One final step',
-    copiedInfo:
-      'Markdown is copied. You can now star the project and apply the generated README in your GitHub profile repository.',
-    star: '⭐ Star on GitHub',
-    checking: 'Checking your profile README repository...',
-    openEditor: '✏️ Open README editor',
-    openRepo: 'Open profile repository',
-    notFound: 'Profile repository not found',
-    step1: (login) => `1. Create a public repository named exactly ${login}.`,
-    step2: '2. Add README.md during creation.',
-    step3: '3. Paste copied markdown into README.md and commit.',
-    createRepo: '📁 Create profile repository',
-    verifyFailed:
-      'Could not verify repository automatically. You can create it or open it manually.',
-    close: 'Close',
-  },
-  ru: {
-    preview: 'Превью',
-    markdown: 'Markdown',
-    copy: 'Скопировать MD',
-    copied: '✓ Скопировано!',
-    finalStep: '🚀 Последний шаг',
-    copiedInfo:
-      'Markdown скопирован. Поставьте проекту звезду и добавьте сгенерированный README в репозиторий своего профиля GitHub.',
-    star: '⭐ Поставить звезду на GitHub',
-    checking: 'Проверяем репозиторий README вашего профиля...',
-    openEditor: '✏️ Открыть редактор README',
-    openRepo: 'Открыть репозиторий профиля',
-    notFound: 'Репозиторий профиля не найден',
-    step1: (login) =>
-      `1. Создайте публичный репозиторий с именем ровно ${login}.`,
-    step2: '2. При создании добавьте README.md.',
-    step3: '3. Вставьте скопированный Markdown в README.md и сделайте коммит.',
-    createRepo: '📁 Создать репозиторий профиля',
-    verifyFailed:
-      'Не удалось автоматически проверить репозиторий. Создайте или откройте его вручную.',
-    close: 'Закрыть',
-  },
-} satisfies Dictionary<Strings>;
 
 type ProfileRepoStatus = 'idle' | 'checking' | 'exists' | 'missing' | 'error';
 
 export default function MarkdownPreview({ markdown, login, analytics }: Props) {
-  const s = useStrings(STRINGS);
+  const s = useMessages('preview');
   const [copied, setCopied] = useState(false);
   const [showPostCopyPopup, setShowPostCopyPopup] = useState(false);
   const [profileRepoStatus, setProfileRepoStatus] =
@@ -224,7 +160,7 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
                     <p className='font-medium text-gh-text'>
                       {s.notFound}
                     </p>
-                    <p>{s.step1(login)}</p>
+                    <p>{fmt(s.step1, { login })}</p>
                     <p>{s.step2}</p>
                     <p>{s.step3}</p>
                   </div>
@@ -335,7 +271,7 @@ function renderTables(html: string): string {
       const thead = `<thead><tr>${headers
         .map(
           (h) =>
-            `<th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gh-text-secondary border border-gh-border">${h}</th>`,
+            `<th class="px-3 py-2 text-start text-xs font-semibold uppercase tracking-wide text-gh-text-secondary border border-gh-border">${h}</th>`,
         )
         .join('')}</tr></thead>`;
       const tbody = `<tbody>${rows
@@ -378,7 +314,7 @@ function renderLists(html: string): string {
     const lis = items
       .map(
         (parts) =>
-          `<li class="ml-5 pl-1 list-disc text-gh-text text-sm leading-relaxed">${parts
+          `<li class="ms-5 ps-1 list-disc text-gh-text text-sm leading-relaxed">${parts
             .map((part, i) => (i === 0 ? part : `<div class="mt-1.5">${part}</div>`))
             .join('')}</li>`,
       )
@@ -426,7 +362,7 @@ function renderGfm(md: string): string {
   // Blockquotes
   html = html.replace(
     /^&gt; (.+)$/gm,
-    '<blockquote class="pl-4 border-l-4 border-gh-border text-gh-text-secondary italic my-2">$1</blockquote>',
+    '<blockquote class="ps-4 border-s-4 border-gh-border text-gh-text-secondary italic my-2">$1</blockquote>',
   );
 
   // Horizontal rules
@@ -442,12 +378,12 @@ function renderGfm(md: string): string {
   html = html.replace(
     /\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)/g,
     (_m, alt, src, href) =>
-      `<a href="${safeUrl(href)}" class="inline-block mr-1 mb-1"><img src="${safeUrl(src)}" alt="${alt}" class="inline h-5" /></a>`,
+      `<a href="${safeUrl(href)}" class="inline-block me-1 mb-1"><img src="${safeUrl(src)}" alt="${alt}" class="inline h-5" /></a>`,
   );
   html = html.replace(
     /!\[([^\]]*)\]\(([^)]+)\)/g,
     (_m, alt, src) =>
-      `<img src="${safeUrl(src)}" alt="${alt}" class="inline h-5 mr-1 mb-1" />`,
+      `<img src="${safeUrl(src)}" alt="${alt}" class="inline h-5 me-1 mb-1" />`,
   );
 
   // Links
