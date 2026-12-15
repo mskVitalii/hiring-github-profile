@@ -1,3 +1,4 @@
+import { aggregateSkills } from './detect';
 import { findGalleryProfile } from './gallery';
 import { compactCount, initials, languageColor, linguistColor } from './ogCard';
 import { profileFacts } from './profileFacts';
@@ -86,10 +87,30 @@ export function cardHtml(login: string, query?: Record<string, string>): string 
   ].join('\n');
 }
 
+/**
+ * The scan as the card shows it: archived repos left out of languages, techs,
+ * stars and the repo count. `rankRepos` puts archived repos last, so when the
+ * scan holds any archived repo it holds every active one; otherwise (a
+ * truncated scan of active repos only) the total stays GitHub's count.
+ */
+export function withoutArchived(result: ScanResult): ScanResult {
+  const active = result.repos.filter((r) => !r.archived);
+  if (active.length === result.repos.length && result.repos.length < result.totalRepos) {
+    return result;
+  }
+  return {
+    ...result,
+    repos: active,
+    categories: aggregateSkills(active),
+    totalRepos: active.length,
+  };
+}
+
 /** Card data from a scan (the avatar is fetched separately) */
 export function cardDataFromScan(result: ScanResult): Omit<CardData, 'avatar'> {
-  const facts = profileFacts(result);
-  const techs = result.categories
+  const shown = withoutArchived(result);
+  const facts = profileFacts(shown);
+  const techs = shown.categories
     .filter((c) => c.id !== 'languages')
     .flatMap((c) => c.skills)
     // Stable: catalog/category order breaks ties

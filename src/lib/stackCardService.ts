@@ -14,7 +14,7 @@ import type { ScanResult } from './types';
  * 1. CDN: CARD_CACHE_CONTROL (a day fresh, a week stale-while-revalidate).
  *    Query variants (?theme, ?hide) are separate CDN entries but share 2–4.
  * 2. Per-instance memory (bounded).
- * 3. Shared store (Redis, `hgp:card:v1:<login>`): compact card data with the
+ * 3. Shared store (Redis, `hgp:card:v2:<login>`): compact card data with the
  *    avatar embedded, fresh for a day, kept for a month as a fallback.
  * 4. GitHub. Gallery logins reuse the gallery scan (getProfileScan: its own
  *    store entry, written by the build's prerender sweep). Everyone else gets
@@ -47,7 +47,7 @@ export function cardCacheControl(lookup: CardLookup): string {
 }
 
 /** Separate from gallery scans (hgp:scan:v1:): different data, different freshness */
-export const CARD_KEY_PREFIX = 'hgp:card:v1:';
+export const CARD_KEY_PREFIX = 'hgp:card:v2:';
 const DAY = 24 * 60 * 60 * 1000;
 const RETRY_TTL = 5 * 60 * 1000;
 const UNAVAILABLE_TTL = 2 * 60 * 1000;

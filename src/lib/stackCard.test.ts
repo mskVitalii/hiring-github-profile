@@ -12,7 +12,8 @@ import {
   textWidth,
   type CardData,
 } from './stackCard';
-import type { ScanResult } from './types';
+import { aggregateSkills } from './detect';
+import type { RepoInfo, ScanResult } from './types';
 
 const data = (patch: Partial<CardData> = {}): CardData => ({
   login: 'octo',
@@ -180,5 +181,30 @@ describe('snippets and data', () => {
     expect(card.techs.map((t) => t.name)).toEqual(['Docker', 'React']);
     expect(card.languages).toEqual([{ name: 'Go', repos: 2 }]);
     expect(card).toMatchObject({ name: 'octo', totalStars: 7, totalRepos: 3 });
+  });
+
+  it('leaves archived repos out of languages, techs, stars and the repo count', () => {
+    const repo = (name: string, archived: boolean, stars: number, techs: string[][]) => ({
+      name, url: '', description: null, homepage: null, topics: [], stars, archived,
+      updatedAt: '2026-01-01', primaryLanguage: null, deep: false,
+      techs: techs.map(([n, category]) => ({ name: n, category, sources: ['manifest'] })),
+    });
+    const repos = [
+      repo('live', false, 10, [['Go', 'languages'], ['Docker', 'tools']]),
+      repo('old', true, 500, [['Perl', 'languages'], ['jQuery', 'frontend']]),
+    ];
+    const scan = {
+      user: { login: 'octo', name: null, bio: null, avatar_url: '', html_url: '', public_repos: 2 },
+      repos,
+      categories: aggregateSkills(repos as unknown as RepoInfo[]),
+      totalRepos: 2,
+      deepScannedRepos: 0,
+      mode: 'basic',
+      warnings: [],
+    } as unknown as ScanResult;
+    const card = cardDataFromScan(scan);
+    expect(card.languages.map((l) => l.name)).toEqual(['Go']);
+    expect(card.techs.map((t) => t.name)).toEqual(['Docker']);
+    expect(card).toMatchObject({ totalRepos: 1, totalStars: 10 });
   });
 });
