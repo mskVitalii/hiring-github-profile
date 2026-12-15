@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMessages } from '../i18n/react';
 import { trackAnalyticsEvent } from '../lib/analytics';
+import StableLabel from './StableLabel';
 
 
 interface Props {
@@ -67,7 +68,7 @@ export default function GitHubLoginButton({
       }`}
       aria-disabled={isLoading}
     >
-      {isLoading ? s.checking : s.login}
+      <StableLabel labels={[s.login, s.checking]} active={isLoading ? 1 : 0} />
     </a>
   );
 }

@@ -9,6 +9,7 @@ import {
   renderNotFoundCard,
   renderStackCard,
   renderUnavailableCard,
+  stackCardHeight,
   textWidth,
   type CardData,
 } from './stackCard';
@@ -206,5 +207,17 @@ describe('snippets and data', () => {
     expect(card.languages.map((l) => l.name)).toEqual(['Go']);
     expect(card.techs.map((t) => t.name)).toEqual(['Docker']);
     expect(card).toMatchObject({ totalRepos: 1, totalStars: 10 });
+  });
+
+  it('reports the height the SVG will have, for any hidden skills', () => {
+    const data = {
+      login: 'octo', name: 'Octo', totalRepos: 3, totalStars: 7, mode: 'deep' as const,
+      languages: [{ name: 'Go', share: 60, repos: 2 }, { name: 'Rust', share: 40, repos: 1 }],
+      techs: Array.from({ length: 12 }, (_, i) => ({ name: `Tool ${i}`, repos: 1 })),
+    };
+    for (const hide of [[], ['go', 'rust'], Array.from({ length: 12 }, (_, i) => `tool ${i}`)]) {
+      const svg = renderStackCard({ ...data, avatar: null }, { theme: 'dark', hide, langs: 5 });
+      expect(Number(svg.match(/height="(\d+)"/)![1])).toBe(stackCardHeight(data, { hide, langs: 5 }));
+    }
   });
 });

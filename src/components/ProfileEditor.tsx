@@ -6,6 +6,7 @@ import {
   type MarkdownSettings,
   type ProfileSelection,
 } from '../lib/settings';
+import { cardDataFromScan, stackCardHeight } from '../lib/stackCard';
 import type { ScanResult } from '../lib/types';
 import CustomizePanel from './CustomizePanel';
 import MarkdownPreview from './MarkdownPreview';
@@ -57,6 +58,15 @@ export default function ProfileEditor({ result }: Props) {
     [result, selection, settings],
   );
 
+  // The card's box is reserved before the image loads (no layout shift).
+  // Card data comes from the same scan for gallery profiles; for others the
+  // server's basic scan may differ a little, which only nudges the height.
+  const cardData = useMemo(() => cardDataFromScan(result), [result]);
+  const cardHeight = useMemo(
+    () => stackCardHeight(cardData, { hide: selection.hiddenSkills.slice(0, 20).map((n) => n.toLowerCase()), langs: 5 }),
+    [cardData, selection.hiddenSkills],
+  );
+
   return (
     <div className='w-full max-w-3xl mx-auto space-y-6'>
       <SkillsList
@@ -77,10 +87,11 @@ export default function ProfileEditor({ result }: Props) {
         excludedRepos={selection.excludedRepos}
         onChange={(excludedRepos) => updateSelection({ excludedRepos })}
       />
-      <StackCardPanel login={result.user.login} query={cardQuery(selection)} />
+      <StackCardPanel login={result.user.login} query={cardQuery(selection)} height={cardHeight} />
       <MarkdownPreview
         markdown={markdown}
         login={result.user.login}
+        cardHeight={cardHeight}
         analytics={{
           group_by: settings.groupBy,
           project_layout: settings.layout,

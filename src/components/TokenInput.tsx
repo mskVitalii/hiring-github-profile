@@ -8,6 +8,7 @@ import {
   TOKEN_CLEARED_EVENT,
   validateToken,
 } from '../lib/token';
+import StableLabel from './StableLabel';
 
 /**
  * Fine-grained token: it defaults to read-only access to public repositories
@@ -96,7 +97,7 @@ export function TokenInput({ onTokenChange }: TokenInputProps) {
           }}
           title={s.addTitle}
         >
-          {s.addButton}
+          <StableLabel labels={[s.addButton, s.activeButton]} active={0} />
         </button>
       ) : (
         <button
@@ -113,7 +114,7 @@ export function TokenInput({ onTokenChange }: TokenInputProps) {
           }}
           title={s.activeTitle}
         >
-          {s.activeButton}
+          <StableLabel labels={[s.addButton, s.activeButton]} active={1} />
         </button>
       )}
 

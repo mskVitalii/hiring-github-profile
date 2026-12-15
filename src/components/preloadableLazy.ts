@@ -7,6 +7,10 @@ import { lazy, type ComponentType } from 'react';
  * contains the Suspense fallback and the real markup arrives later as a hidden
  * chunk swapped in by an inline script — crawlers that don't run JS see
  * "Loading...". Preloaded on the server, the component renders inline.
+ *
+ * Even then, keep loaded components out of a large Suspense boundary on the
+ * server: React 19's streaming renderer outlines big boundaries (fallback in
+ * the shell, content swapped in by script) although nothing suspended.
  */
 export function preloadableLazy<P extends object>(
   load: () => Promise<{ default: ComponentType<P> }>,
@@ -27,5 +31,5 @@ export function preloadableLazy<P extends object>(
       : preload(),
   );
 
-  return Object.assign(Component, { preload });
+  return Object.assign(Component, { preload, isLoaded: () => loaded !== undefined });
 }

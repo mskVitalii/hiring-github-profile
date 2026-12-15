@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { trackAnalyticsEvent } from '../lib/analytics';
 import {
   EMPTY_OAUTH_SESSION,
@@ -30,6 +30,19 @@ const ProfileDetails = preloadableLazy<{ result: ScanResult }>(() =>
   import('./ProfileAbout').then((m) => ({ default: m.ProfileDetails })),
 );
 /** Load the result views; on the server, before any request renders */
+const resultViewsLoaded = () =>
+  [UserCard, ProfileEditor, ProfileSummary, ProfileDetails].every((view) => view.isLoaded());
+
+/**
+ * The result views, in a Suspense boundary only while they may still load
+ * (a browser scan from the home page). Loaded views render without one: React
+ * 19 streams a big boundary as a fallback plus a script swap even when nothing
+ * suspended, and the page would show "Loading results…" first.
+ */
+function ResultViews({ inline, fallback, children }: { inline: boolean; fallback: ReactNode; children: ReactNode }) {
+  return inline ? <>{children}</> : <Suspense fallback={fallback}>{children}</Suspense>;
+}
+
 export const preloadResultViews = () =>
   Promise.all([
     UserCard.preload(),
@@ -37,7 +50,17 @@ export const preloadResultViews = () =>
     ProfileSummary.preload(),
     ProfileDetails.preload(),
   ]);
-if (import.meta.env.SSR) void preloadResultViews();
+// Awaited, so the result is never shown as the Suspense fallback:
+// - server: a page rendered before the views load (a build renders many at
+//   once, a cold function its first request) would stream "Loading results…"
+//   and swap the profile in later by script;
+// - browser: a server-rendered result must hydrate in place. If the views were
+//   still loading when the island's first state update lands (token,
+//   consent, …), React would drop the server HTML and show the fallback until
+//   they load: the whole profile collapses and comes back.
+if (import.meta.env.SSR || document.querySelector('[data-scan-results]')) {
+  await preloadResultViews();
+}
 
 type AnalyticsConsent = 'granted' | 'denied' | null;
 
@@ -227,6 +250,8 @@ function ScannerApp({
   const s = useMessages('app');
   const [isHydrated, setIsHydrated] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  // Fixed per mount: switching the wrapper would remount the views
+  const [inlineResultViews] = useState(resultViewsLoaded);
   const [progress, setProgress] = useState<ScanProgress | null>(null);
   const [result, setResult] = useState<ScanResult | null>(initialResult);
   const [error, setError] = useState<string | null>(null);
@@ -540,8 +565,9 @@ function ScannerApp({
 
       {/* Results */}
       {result && (
-        <section className='px-4 py-8 space-y-8'>
-          <Suspense
+        <section className='px-4 py-8 space-y-8' data-scan-results>
+          <ResultViews
+            inline={inlineResultViews}
             fallback={
               <div className='text-center text-sm text-gh-text-secondary'>
                 {s.loadingResults}
@@ -565,7 +591,7 @@ function ScannerApp({
             <ProfileSummary result={result} languagePages={languagePages} />
             <ProfileEditor result={result} />
             <ProfileDetails result={result} />
-          </Suspense>
+          </ResultViews>
         </section>
       )}
 

@@ -364,6 +364,21 @@ function chips(techs: CardTech[], top: number): { svg: string; bottom: number } 
 }
 
 export function renderStackCard(data: CardData, options: CardOptions = DEFAULT_CARD_OPTIONS): string {
+  return drawStackCard(data, options).svg;
+}
+
+/**
+ * Height of the card for this data and options, so a page can reserve the
+ * image's box before it loads (the width is always CARD_WIDTH)
+ */
+export function stackCardHeight(
+  data: Omit<CardData, 'avatar'>,
+  options: Pick<CardOptions, 'hide' | 'langs'> = DEFAULT_CARD_OPTIONS,
+): number {
+  return drawStackCard({ ...data, avatar: null }, { ...DEFAULT_CARD_OPTIONS, ...options }).height;
+}
+
+function drawStackCard(data: CardData, options: CardOptions): { svg: string; height: number } {
   const hidden = new Set(options.hide);
   const languages = data.languages
     .filter((l) => !hidden.has(l.name.toLowerCase()))
@@ -437,7 +452,7 @@ export function renderStackCard(data: CardData, options: CardOptions = DEFAULT_C
   ]
     .filter(Boolean)
     .join(' ');
-  return svgDocument(
+  const svg = svgDocument(
     height,
     options.theme,
     languages.map((l) => l.name),
@@ -445,6 +460,7 @@ export function renderStackCard(data: CardData, options: CardOptions = DEFAULT_C
     desc || 'No public code detected yet.',
     parts.join(''),
   );
+  return { svg, height };
 }
 
 /** A small card with a message: unknown user, GitHub unavailable */

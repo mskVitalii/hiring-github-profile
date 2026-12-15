@@ -8,6 +8,8 @@ interface Props {
   login: string;
   /** ?hide= for the card: skills hidden in the editor */
   query?: Record<string, string>;
+  /** Expected card height, reserved before the image loads */
+  height?: number;
 }
 
 type Format = 'markdown' | 'html';
@@ -15,7 +17,7 @@ type Format = 'markdown' | 'html';
 const THEMES: CardTheme[] = ['dark', 'light', 'auto'];
 
 /** Preview of /card/<login>.svg and copy-ready snippets */
-export default function StackCardPanel({ login, query }: Props) {
+export default function StackCardPanel({ login, query, height }: Props) {
   const { locale, m } = useI18n();
   const s = m.stackCard;
   const [format, setFormat] = useState<Format>('markdown');
@@ -52,6 +54,7 @@ export default function StackCardPanel({ login, query }: Props) {
           src={previewSrc}
           alt={fmt(s.previewAlt, { login })}
           width={495}
+          height={height}
           loading='lazy'
           className='w-full h-auto'
         />

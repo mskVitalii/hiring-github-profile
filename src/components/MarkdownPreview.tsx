@@ -6,6 +6,8 @@ import { trackAnalyticsEvent } from '../lib/analytics';
 interface Props {
   markdown: string;
   login: string;
+  /** Height of the stack card image, to reserve its box before it loads */
+  cardHeight?: number;
   /** Extra fields for the markdown_copied analytics event */
   analytics: Record<string, string | number | boolean>;
 }
@@ -13,7 +15,7 @@ interface Props {
 
 type ProfileRepoStatus = 'idle' | 'checking' | 'exists' | 'missing' | 'error';
 
-export default function MarkdownPreview({ markdown, login, analytics }: Props) {
+export default function MarkdownPreview({ markdown, login, cardHeight, analytics }: Props) {
   const s = useMessages('preview');
   const [copied, setCopied] = useState(false);
   const [showPostCopyPopup, setShowPostCopyPopup] = useState(false);
@@ -103,7 +105,7 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
           </pre>
         ) : (
           <div className='p-6 gh-markdown'>
-            <RenderedMarkdown markdown={markdown} />
+            <RenderedMarkdown markdown={markdown} cardHeight={cardHeight} />
           </div>
         )}
       </div>
@@ -216,8 +218,8 @@ export default function MarkdownPreview({ markdown, login, analytics }: Props) {
 }
 
 /** Simple GitHub-flavored markdown renderer (no external deps) */
-function RenderedMarkdown({ markdown }: { markdown: string }) {
-  const html = useMemo(() => renderGfm(markdown), [markdown]);
+function RenderedMarkdown({ markdown, cardHeight }: { markdown: string; cardHeight?: number }) {
+  const html = useMemo(() => renderGfm(markdown, cardHeight), [markdown, cardHeight]);
   return <div dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
@@ -342,9 +344,31 @@ function renderLists(html: string): string {
 }
 
 /** The stack card is a full-width image, not a badge */
+/**
+ * Estimated width/height attributes of a shields.io badge, so the preview
+ * reserves roughly its box before it loads instead of reflowing the alt text.
+ * Approximates shields' layout (Verdana 11px; for-the-badge: 10px caps).
+ */
+function badgeSize(src: string): string {
+  let url: URL;
+  try {
+    url = new URL(src.replace(/&amp;/g, '&'));
+  } catch {
+    return '';
+  }
+  if (url.hostname !== 'img.shields.io') return '';
+  const q = url.searchParams;
+  const big = q.get('style') === 'for-the-badge';
+  const part = (text: string | null) =>
+    text ? [...text].length * (big ? 8.4 : 6.6) + (big ? 24 : 10) : 0;
+  const width = part(q.get('label')) + part(q.get('message')) + (q.get('logo') ? (big ? 20 : 17) : 0);
+  if (!width) return '';
+  return ` width="${Math.round(width)}" height="${big ? 28 : 20}"`;
+}
+
 const STACK_CARD_SRC = /^https:\/\/[^/]+\/card\/[^/?]+\.svg(?:\?|$)/;
 
-function renderGfm(md: string): string {
+function renderGfm(md: string, cardHeight?: number): string {
   let html = escapeHtml(md);
 
   // Headings shift one level down: the page h1 is the profile name
@@ -382,13 +406,13 @@ function renderGfm(md: string): string {
     /\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)/g,
     (_m, alt, src, href) =>
       STACK_CARD_SRC.test(src)
-        ? `<a href="${safeUrl(href)}" class="block my-2 max-w-[495px]"><img src="${safeUrl(src)}" alt="${alt}" width="495" class="block w-full h-auto" /></a>`
-        : `<a href="${safeUrl(href)}" class="inline-block me-1 mb-1"><img src="${safeUrl(src)}" alt="${alt}" class="inline h-5" /></a>`,
+        ? `<a href="${safeUrl(href)}" class="block my-2 max-w-[495px]"><img src="${safeUrl(src)}" alt="${alt}" width="495"${cardHeight ? ` height="${cardHeight}"` : ''} class="block w-full h-auto" /></a>`
+        : `<a href="${safeUrl(href)}" class="inline-block me-1 mb-1"><img src="${safeUrl(src)}" alt="${alt}"${badgeSize(src)} class="inline h-5 w-auto" /></a>`,
   );
   html = html.replace(
     /!\[([^\]]*)\]\(([^)]+)\)/g,
     (_m, alt, src) =>
-      `<img src="${safeUrl(src)}" alt="${alt}" class="inline h-5 me-1 mb-1" />`,
+      `<img src="${safeUrl(src)}" alt="${alt}"${badgeSize(src)} class="inline h-5 w-auto me-1 mb-1" />`,
   );
 
   // Links

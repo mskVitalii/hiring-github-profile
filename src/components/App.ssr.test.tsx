@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
+import { renderToReadableStream, renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { aggregateSkills, buildRepoInfo } from '../lib/detect';
 import type { GitHubRepo, ScanResult } from '../lib/types';
@@ -71,6 +71,23 @@ describe('server-rendered profile page', () => {
     expect(html).toContain('Octo Cat');
     expect(html).toContain('web-app');
     expect(html).toContain('TypeScript');
+  });
+
+  it('streams a large result in the shell, not as an outlined Suspense boundary', async () => {
+    // Astro streams islands; React 19 outlines big boundaries (fallback first,
+    // content swapped in by script) even when nothing suspends
+    await preloadResultViews();
+    const base = fixture();
+    const repos = Array.from({ length: 60 }, (_, i) =>
+      buildRepoInfo(repo(`project-${i}`, i % 2 ? 'Go' : 'TypeScript', ['react', 'docker']), { languages: { Go: 500 } }, true),
+    );
+    const result = { ...base, repos, categories: aggregateSkills(repos), totalRepos: 60 };
+    const stream = await renderToReadableStream(<App {...en} initialResult={result} />);
+    const html = await new Response(stream).text();
+
+    expect(html.length).toBeGreaterThan(50_000);
+    expect(html).not.toContain('Loading results');
+    expect(html).not.toContain('<!--$?-->');
   });
 
   it('hydrates without a mismatch when the visitor has saved settings', async () => {
