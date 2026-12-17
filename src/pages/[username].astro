@@ -15,6 +15,7 @@ if (profile.kind === 'redirect') {
 }
 Astro.response.status = profile.status;
 if (profile.cacheControl) Astro.response.headers.set('Cache-Control', profile.cacheControl);
+if (profile.retryAfter) Astro.response.headers.set('Retry-After', String(profile.retryAfter));
 ---
 
 <ProfileView

@@ -29,6 +29,16 @@ const dailyPages = new Set(LOCALES.flatMap((l) => [url(l, '/'), url(l, '/develop
 // sitemap picks them up from the build output instead of a fixed list
 const languagePage = /^https:\/\/[^/]+(\/[a-z-]+)?\/languages(\/[a-z0-9-]+)?\/?$/;
 
+// The sitemap must list each page's canonical URL. Astro lists prerendered
+// pages as directories (/de/developers/), but their canonical tags, links and
+// hreflang say /de/developers; Search Console reported the slash URLs as
+// "Alternate page with proper canonical tag". Only the homes keep the slash
+// (/, /de/), as in localePath().
+const homePaths = new Set(LOCALES.map((l) => localePath(l, '/')));
+/** @param {string} href */
+const canonicalUrl = (href) => (homePaths.has(new URL(href).pathname) ? href : href.replace(/\/$/, ''));
+const listedUrls = new Set();
+
 const enableSentry = process.env.ENABLE_SENTRY === 'true';
 if (enableSentry) {
   // The sentry CLI runs in-process for every upload step of every build pass
@@ -73,9 +83,16 @@ export default defineConfig({
       },
       // Every URL carries ~50 hreflang alternates: keep each file a few MB
       entryLimit: 1000,
-      serialize(item) {
-        // Prerendered profiles are listed as /x/ too; the canonical URL is /x
-        if (item.url.endsWith('/') && galleryUrls.has(item.url.slice(0, -1))) return undefined;
+      serialize(entry) {
+        const item = {
+          ...entry,
+          url: canonicalUrl(entry.url),
+          links: entry.links?.map((link) => ({ ...link, url: canonicalUrl(link.url) })),
+        };
+        // Prerendered gallery profiles come from the build output (/x/) and
+        // customPages (/x): list each canonical URL once
+        if (listedUrls.has(item.url)) return undefined;
+        listedUrls.add(item.url);
         if (
           galleryUrls.has(item.url) ||
           dailyPages.has(item.url.replace(/\/$/, '')) ||

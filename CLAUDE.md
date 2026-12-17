@@ -46,6 +46,8 @@ Profiles listed in `src/lib/gallery.ts` are scanned on the server by `getProfile
 - Gallery cards and searches for gallery logins are full navigations to the SSR page (hover prefetch via `data-astro-prefetch`); if `/api/profile` fails on the client, `App` falls back to a browser scan
 - `/api/profile/:login` returns the same JSON for in-app navigation; non-gallery logins get 404 so the server token can't be spent on arbitrary users
 - Gallery URLs are added to the sitemap in `astro.config.mjs`, with `lastmod` = build time for them and `/`
+- **The sitemap lists only canonical URLs**: `serialize` in `astro.config.mjs` strips the trailing slash Astro gives prerendered directories (`/de/developers/` → `/de/developers`, also in hreflang links; only `/` and `/<locale>/` keep it, as `localePath()` does) and lists each URL once. Search Console reported the slash URLs as "Alternate page with proper canonical tag". Both forms are served (no redirect); canonical tags and links use the slashless one
+- A gallery profile whose SSR scan fails answers **503 + `Retry-After: 600`** (noindex, 60 s CDN cache), not a 200 empty shell: the shell has generic metadata, identical for every profile and locale, and got crawled as thin/duplicate. People still get the app's browser-scan fallback
 - YouTube subscriber counts in `gallery.ts` are a manual snapshot (date in the comment)
 
 ### Embeddable stack card (`/card/<login>.svg`)

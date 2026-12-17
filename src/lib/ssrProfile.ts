@@ -10,10 +10,12 @@ export type SsrProfile =
   | { kind: 'redirect'; login: string }
   | {
       kind: 'page';
-      status: 200 | 404;
+      status: 200 | 404 | 503;
       user: ProfileUser | null;
       initialResult: ScanResult | null;
       cacheControl?: string;
+      /** Seconds, with status 503 */
+      retryAfter?: number;
     };
 
 
@@ -41,13 +43,20 @@ export async function loadSsrProfile(rawUsername: string): Promise<SsrProfile> {
         cacheControl: profileCacheControl(initialResult),
       };
     } catch {
-      // Fall back to a client-side scan with default metadata; retry soon
+      // The page still works for people (the app falls back to a browser
+      // scan), but without the scan it is an empty shell with generic
+      // metadata, the same for every profile and locale. Served as 200,
+      // crawlers indexed such shells or dropped them as duplicates
+      // ("Crawled - currently not indexed"); 503 + Retry-After tells them to
+      // come back instead. Short CDN cache: retry soon, but spare GitHub a
+      // stampede.
       return {
         kind: 'page',
-        status: 200,
+        status: 503,
         user: null,
         initialResult: null,
-        cacheControl: 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
+        cacheControl: 'public, max-age=0, s-maxage=60',
+        retryAfter: 600,
       };
     }
   }

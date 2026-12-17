@@ -128,7 +128,7 @@ const breadcrumbs = user
   ogProfile={user ? { username: user.login } : undefined}
   ogImage={ogImage}
   markdownPath={markdown && gallery ? localePath(locale, `/${gallery.login}.md`) : undefined}
-  noindex={Astro.response.status === 404}
+  noindex={Astro.response.status !== 200}
 >
   <script is:inline>
     const bodyElement = document.querySelector('body');
