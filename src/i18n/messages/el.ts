@@ -360,7 +360,7 @@ export default {
       galleryList: 'Το tech stack διάσημων προγραμματιστών',
     },
     profilePage: {
-      title: '{name}: tech stack — {skills} | GitHub Skills Scanner',
+      title: '{name}: τεχνολογίες που χρησιμοποιεί — {skills} | GitHub Skills Scanner',
       titleNoSkills: '{name} — GitHub Skills Scanner',
       description:
         'Hiring GitHub Profile: {name} — σάρωση δημόσιων αποθετηρίων, γλώσσες, frameworks και εργαλεία, καθώς και σύνοψη δεξιοτήτων για υπεύθυνους προσλήψεων.',

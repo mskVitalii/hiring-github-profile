@@ -386,7 +386,7 @@ export default {
       galleryList: 'Tech stack slávnych vývojárov',
     },
     profilePage: {
-      title: '{name}: tech stack — {skills} | GitHub Skills Scanner',
+      title: '{name}: použité technológie — {skills} | GitHub Skills Scanner',
       titleNoSkills: '{name} — GitHub Skills Scanner',
       description:
         '{name} v Hiring GitHub Profile: analýza verejných repozitárov — jazyky, frameworky a nástroje — a prehľad zručností pre recruiterov.',

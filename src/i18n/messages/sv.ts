@@ -371,7 +371,7 @@ export default {
       galleryList: 'Kända utvecklares tech stack',
     },
     profilePage: {
-      title: '{name}: tech stack – {skills} | GitHub Skills Scanner',
+      title: '{name}: teknikstack – {skills} | GitHub Skills Scanner',
       titleNoSkills: '{name} – GitHub Skills Scanner',
       description:
         'Öppna {name} i Hiring GitHub Profile: skanning av offentliga repon med språk, ramverk och verktyg samt en kompetensöversikt för rekryterare.',

@@ -395,7 +395,7 @@ export default {
       galleryList: 'It-tech stack ta’ żviluppaturi famużi',
     },
     profilePage: {
-      title: '{name}: tech stack — {skills} | GitHub Skills Scanner',
+      title: '{name}: it-teknoloġiji li juża — {skills} | GitHub Skills Scanner',
       titleNoSkills: '{name} — GitHub Skills Scanner',
       description:
         'Hiring GitHub Profile: {name} — skennjar tar-repożitorji pubbliċi, lingwi, frameworks u għodod, u sommarju tal-ħiliet għar-recruiters.',

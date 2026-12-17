@@ -372,7 +372,7 @@ export default {
       galleryList: 'Kendte udvikleres tech stack',
     },
     profilePage: {
-      title: '{name}: tech stack – {skills} | GitHub Skills Scanner',
+      title: '{name}: teknologier og værktøjer – {skills} | GitHub Skills Scanner',
       titleNoSkills: '{name} – GitHub Skills Scanner',
       description:
         'Åbn {name} i Hiring GitHub Profile: scanning af offentlige repositories med sprog, frameworks og værktøjer samt et kompetenceoverblik til rekrutterere.',

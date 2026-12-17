@@ -76,6 +76,18 @@ describe('messages', () => {
     expect(LOCALES.filter((l) => !hasMessages(l))).toEqual([]);
   });
 
+  it('give every locale its own profile page title', () => {
+    // Search Console folded /hr/matz into /sk/matz ("Duplicate, Google chose
+    // different canonical"): the pages shared an untranslated <title>, and
+    // close languages (hr/bs/sk/cs, id/ms, sr/mk) look alike otherwise
+    const byTitle = new Map<string, string[]>();
+    for (const l of LOCALES) {
+      const title = getMessages(l).site.profilePage.title.replace(/[–—]/g, '-');
+      byTitle.set(title, [...(byTitle.get(title) ?? []), l]);
+    }
+    expect([...byTitle.values()].filter((locales) => locales.length > 1)).toEqual([]);
+  });
+
   const logins = GALLERY.flatMap((g) => g.profiles.map((p) => p.login));
   // {tagline} and {taglineLower} are interchangeable
   const placeholders = (s: string) =>

@@ -371,7 +371,7 @@ export default {
       galleryList: 'Tech stacks van bekende developers',
     },
     profilePage: {
-      title: '{name}: tech stack – {skills} | GitHub Skills Scanner',
+      title: '{name}: gebruikte technologieën – {skills} | GitHub Skills Scanner',
       titleNoSkills: '{name} – GitHub Skills Scanner',
       description:
         "Open {name} in Hiring GitHub Profile: een scan van openbare repository's met talen, frameworks en tools, plus een skillsoverzicht voor recruiters.",

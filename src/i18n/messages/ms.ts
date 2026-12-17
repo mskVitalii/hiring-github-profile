@@ -364,7 +364,7 @@ export default {
       galleryList: 'Tech stack pembangun terkenal',
     },
     profilePage: {
-      title: 'Tech stack {name}: {skills} | GitHub Skills Scanner',
+      title: 'Teknologi yang digunakan oleh {name}: {skills} | GitHub Skills Scanner',
       titleNoSkills: '{name} — GitHub Skills Scanner',
       description:
         'Buka {name} dalam Hiring GitHub Profile untuk mengimbas repositori awam dan menjana ringkasan kemahiran sedia untuk perekrut: bahasa, framework dan alatan.',

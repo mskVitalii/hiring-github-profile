@@ -369,7 +369,7 @@ export default {
       galleryList: 'Технолошкиот стек на познати програмери',
     },
     profilePage: {
-      title: '{name}: технолошки стек — {skills} | GitHub Skills Scanner',
+      title: '{name}: технологии што ги користи — {skills} | GitHub Skills Scanner',
       titleNoSkills: '{name} — GitHub Skills Scanner',
       description:
         'Профилот на {name} во Hiring GitHub Profile: скенирање на јавните репозиториуми, јазици, фрејмворци и алатки, README за регрутери.',
